@@ -1,0 +1,913 @@
+import React, { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import AOS from "aos";
+import "aos/dist/aos.css";
+import { hotelService } from "../services/api";
+
+const Home = () => {
+  const [currentSlide, setCurrentSlide] = useState(0);
+  const [activeGallery, setActiveGallery] = useState("all");
+  const [isVideoPlaying, setIsVideoPlaying] = useState(false);
+  const [hotels, setHotels] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    AOS.init({
+      duration: 1200,
+      easing: "ease-out-cubic",
+      once: false,
+      mirror: true,
+    });
+
+    const interval = setInterval(() => {
+      setCurrentSlide((prev) => (prev + 1) % heroSlides.length);
+    }, 6000);
+
+    fetchHotels();
+
+    return () => clearInterval(interval);
+  }, []);
+
+  const fetchHotels = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+
+      const response = await hotelService.getAllHotels();
+
+      if (response.data.success) {
+        // Use the API data directly or enhance it as needed
+        const enhancedHotels = response.data.data.map((hotel) => ({
+          ...hotel,
+          rating: hotel.rating || Math.random() * 1 + 4,
+          reviews: hotel.reviews || Math.floor(Math.random() * 500) + 50,
+          amenities:
+            hotel.amenities ||
+            ["Spa", "Yoga", "Pool", "Restaurant", "WiFi"].slice(
+              0,
+              Math.floor(Math.random() * 4) + 2
+            ),
+          badge:
+            hotel.badge ||
+            ["Best Seller", "Luxury", "Eco Friendly", "Award Winning"][
+              Math.floor(Math.random() * 4)
+            ],
+          discount:
+            hotel.discount ||
+            (Math.random() > 0.5 ? Math.floor(Math.random() * 30) + 10 : 0),
+          // Ensure we have proper image URL
+          image_url: hotel.image_url?.startsWith("/")
+            ? `http://localhost:8000${hotel.image_url}`
+            : hotel.image_url,
+        }));
+        setHotels(enhancedHotels.slice(0, 4)); // Show only first 4 hotels on home page
+      } else {
+        setError(response.data.message || "Failed to fetch hotels");
+        // Fallback to mock data if API fails
+        setHotels(getMockHotels().slice(0, 4));
+      }
+    } catch (err) {
+      console.error("Hotels fetch error:", err);
+      // Fallback to mock data if API fails
+      setHotels(getMockHotels().slice(0, 4));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Mock data fallback function
+  const getMockHotels = () => [
+    {
+      id: 1,
+      name: "The Yoga Sthali Retreat",
+      location: "Rishikesh, Uttarakhand",
+      price: 12999,
+      description:
+        "Luxury yoga retreat with panoramic mountain views and authentic Ayurvedic treatments.",
+      image_url:
+        "https://images.unsplash.com/photo-1618773928121-c32242e63f39?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=80",
+      rating: 4.8,
+      reviews: 428,
+      amenities: ["Spa", "Yoga Shala", "Organic Cafe", "Pool"],
+      badge: "Best Seller",
+      discount: 20,
+    },
+    {
+      id: 2,
+      name: "Pebbles Luxury Resort",
+      location: "Rishikesh, Uttarakhand",
+      price: 18499,
+      description:
+        "Premium riverfront resort offering adventure sports and luxury accommodations.",
+      image_url:
+        "https://images.unsplash.com/photo-1564501049412-61c2a3083791?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=80",
+      rating: 4.9,
+      reviews: 356,
+      amenities: ["River Access", "Adventure Sports", "Fine Dining", "Spa"],
+      badge: "Luxury",
+      discount: 15,
+    },
+    {
+      id: 3,
+      name: "Ekaanta Boutique Stay",
+      location: "Haridwar, Uttarakhand",
+      price: 8999,
+      description:
+        "Designer retreat focusing on meditation and spiritual wellness in serene surroundings.",
+      image_url:
+        "https://images.unsplash.com/photo-1552733407-5d5c46c3bb3b?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=80",
+      rating: 4.7,
+      reviews: 289,
+      amenities: ["Meditation", "Ayurveda", "Library", "Garden"],
+      badge: "Eco Luxury",
+      discount: 18,
+    },
+    {
+      id: 4,
+      name: "Ganga View Heritage",
+      location: "Devprayag, Uttarakhand",
+      price: 14999,
+      description:
+        "Heritage resort with traditional architecture and modern luxury amenities.",
+      image_url:
+        "https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=80",
+      rating: 4.6,
+      reviews: 312,
+      amenities: ["River Access", "Cultural Shows", "Trekking", "Camping"],
+      badge: "Heritage",
+      discount: 12,
+    },
+  ];
+
+  const heroSlides = [
+    {
+      image:
+        "https://images.unsplash.com/photo-1667736416049-59e7ef421ca6?q=80&w=1585&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+      title: "Luxury Himalayan Retreats",
+      subtitle: "Where Spirituality Meets Luxury",
+      location: "Rishikesh, Uttarakhand",
+      badge: "5-Star Rated",
+    },
+    {
+      image:
+        "https://images.unsplash.com/photo-1610715936287-6c2ad208cdbf?q=80&w=1374&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+      title: "Divine Riverfront Experiences",
+      subtitle: "Wake up to the Sacred Ganga Aarti",
+      location: "Haridwar, Uttarakhand",
+      badge: "Award Winning",
+    },
+    {
+      image:
+        "https://images.unsplash.com/photo-1654268685409-d5d6d058f452?q=80&w=1393&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+      title: "Premium Mountain Escapes",
+      subtitle: "Secluded Luxury in Nature's Lap",
+      location: "Mussoorie, Uttarakhand",
+      badge: "Exclusive",
+    },
+  ];
+
+  const features = [
+    {
+      icon: "fas fa-spa",
+      title: "Ayurvedic Rejuvenation",
+      description:
+        "Traditional Panchakarma therapies by certified practitioners",
+      image:
+        "https://images.unsplash.com/photo-1544161515-4ab6ce6db874?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=80",
+    },
+    {
+      icon: "fas fa-om",
+      title: "Yoga & Meditation",
+      description: "Daily sessions with Himalayan yoga masters",
+      image:
+        "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=80",
+    },
+    {
+      icon: "fas fa-utensils",
+      title: "Organic Gourmet",
+      description: "Farm-to-table Sattvic cuisine with mountain views",
+      image:
+        "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=80",
+    },
+    {
+      icon: "fas fa-hiking",
+      title: "Guided Adventures",
+      description: "Curated treks to hidden waterfalls and temples",
+      image:
+        "https://images.unsplash.com/photo-1469474968028-56623f02e42e?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=80",
+    },
+  ];
+
+  const galleryImages = {
+    all: [
+      {
+        image:
+          "https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
+        category: "rooms",
+        title: "Luxury Suite",
+      },
+      {
+        image:
+          "https://images.unsplash.com/photo-1566073771259-6a8506099945?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
+        category: "yoga",
+        title: "Sunrise Yoga",
+      },
+      {
+        image:
+          "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
+        category: "dining",
+        title: "Organic Dining",
+      },
+      {
+        image:
+          "https://images.unsplash.com/photo-1540390769625-2fc3f8b1d50c?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
+        category: "spa",
+        title: "Spa Therapy",
+      },
+      {
+        image:
+          "https://images.unsplash.com/photo-1469474968028-56623f02e42e?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
+        category: "nature",
+        title: "Mountain Views",
+      },
+      {
+        image:
+          "https://images.unsplash.com/photo-1599901860904-17e6ed7083a0?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
+        category: "pool",
+        title: "Infinity Pool",
+      },
+    ],
+    rooms: [
+      {
+        image:
+          "https://images.unsplash.com/photo-1631049307264-da0ec9d70304?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
+        category: "rooms",
+        title: "River View Suite",
+      },
+      {
+        image:
+          "https://images.unsplash.com/photo-1611892440504-42a792e24d32?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
+        category: "rooms",
+        title: "Luxury Villa",
+      },
+    ],
+    yoga: [
+      {
+        image:
+          "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
+        category: "yoga",
+        title: "Group Session",
+      },
+      {
+        image:
+          "https://images.unsplash.com/photo-1593810450967-f9c42742e326?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
+        category: "yoga",
+        title: "Meditation",
+      },
+    ],
+  };
+
+  const testimonials = [
+    {
+      name: "Dr. Priya Sharma",
+      location: "Delhi",
+      image:
+        "https://images.unsplash.com/photo-1494790108755-2616b612b786?ixlib=rb-4.0.3&auto=format&fit=crop&w=200&q=80",
+      comment:
+        "The Yoga Sthali transformed my life. Perfect blend of luxury and spirituality.",
+      rating: 5,
+      stay: "Luxury Suite - 5 Nights",
+    },
+    {
+      name: "Rajesh Kumar",
+      location: "Mumbai",
+      image:
+        "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?ixlib=rb-4.0.3&auto=format&fit=crop&w=200&q=80",
+      comment:
+        "Pebbles Resort exceeded expectations. Amazing river views and service.",
+      rating: 5,
+      stay: "Riverfront Villa - 3 Nights",
+    },
+    {
+      name: "Anita Desai",
+      location: "Bangalore",
+      image:
+        "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?ixlib=rb-4.0.3&auto=format&fit=crop&w=200&q=80",
+      comment:
+        "Ekaanta Retreat is perfect for solo travelers. Felt safe and peaceful.",
+      rating: 4,
+      stay: "Designer Room - 4 Nights",
+    },
+  ];
+
+  const stats = [
+    { number: "50K+", label: "Happy Guests", icon: "fas fa-smile" },
+    { number: "120+", label: "Luxury Stays", icon: "fas fa-hotel" },
+    { number: "4.9/5", label: "Guest Rating", icon: "fas fa-star" },
+    { number: "24/7", label: "Support", icon: "fas fa-headset" },
+  ];
+
+  const renderStars = (rating) => {
+    return Array.from({ length: 5 }, (_, i) => (
+      <i
+        key={i}
+        className={`fas fa-star ${
+          i < rating ? "text-yellow-400" : "text-gray-300"
+        }`}
+      ></i>
+    ));
+  };
+
+  const handleWhatsAppBooking = (hotel) => {
+    const message = `Namaste! 🙏\n\nI'm interested in booking *${
+      hotel.name
+    }* at *${hotel.location}*.\n\n*Package Details:*\n• Hotel: ${
+      hotel.name
+    }\n• Location: ${hotel.location}\n• Price: ₹${(hotel.discount > 0
+      ? hotel.price * (1 - hotel.discount / 100)
+      : hotel.price
+    ).toLocaleString()} per night\n• Rating: ${
+      hotel.rating
+    } ⭐\n\nPlease provide availability and booking procedure. Thank you!`;
+    const encodedMessage = encodeURIComponent(message);
+    window.open(`https://wa.me/918410532027?text=${encodedMessage}`, "_blank");
+  };
+
+  // Loading state for hotels section
+  if (loading) {
+    return (
+      <div className="min-h-screen overflow-hidden">
+        {/* Keep the hero section visible while loading */}
+        <section className="relative h-screen overflow-hidden">
+          {/* ... hero section content remains the same ... */}
+        </section>
+
+        {/* Loading state for hotels section */}
+        <section className="py-24 bg-gradient-to-b from-gray-50 to-white">
+          <div className="container mx-auto px-4">
+            <div className="text-center mb-20">
+              <h2 className="text-5xl md:text-6xl font-bold text-gray-800 mb-6">
+                Curated Luxury Stays
+              </h2>
+              <p className="text-xl text-gray-600 max-w-3xl mx-auto leading-relaxed">
+                Loading our exclusive collection of Himalayan retreats...
+              </p>
+            </div>
+            <div className="flex justify-center items-center py-12">
+              <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-yellow-500"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen overflow-hidden">
+      {/* Enhanced Hero Section with Parallax */}
+      <section className="relative h-screen overflow-hidden">
+        {heroSlides.map((slide, index) => (
+          <div
+            key={index}
+            className={`absolute inset-0 transition-all duration-1000 transform ${
+              index === currentSlide
+                ? "opacity-100 scale-100"
+                : "opacity-0 scale-110"
+            }`}
+          >
+            <div
+              className="w-full h-full bg-cover bg-center bg-fixed"
+              style={{ backgroundImage: `url(${slide.image})` }}
+            ></div>
+            <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-black/40 to-transparent"></div>
+          </div>
+        ))}
+
+        {/* Animated Background Elements */}
+        <div className="absolute inset-0 overflow-hidden">
+          <div className="absolute top-20 left-10 w-4 h-4 bg-yellow-400 rounded-full animate-pulse"></div>
+          <div className="absolute top-40 right-20 w-6 h-6 bg-white/30 rounded-full animate-pulse animation-delay-1000"></div>
+          <div className="absolute bottom-32 left-1/4 w-3 h-3 bg-yellow-300 rounded-full animate-pulse animation-delay-2000"></div>
+        </div>
+
+        <div className="relative z-10 container mx-auto px-4 h-full flex items-center">
+          <div
+            className="text-white max-w-2xl"
+            data-aos="fade-up"
+            data-aos-delay="200"
+          >
+            <div className="flex items-center mb-6">
+              <div className="w-16 h-1 bg-yellow-400 mr-4"></div>
+              <span className="text-yellow-400 font-semibold tracking-widest">
+                PREMIUM UTTARAKHAND RETREATS
+              </span>
+            </div>
+
+            <h1 className="text-6xl md:text-8xl font-bold mb-6 leading-tight">
+              {heroSlides[currentSlide].title}
+            </h1>
+
+            <p className="text-2xl md:text-3xl mb-8 text-gray-200 font-light">
+              {heroSlides[currentSlide].subtitle}
+            </p>
+
+            <div className="flex items-center mb-8 text-lg">
+              <i className="fas fa-map-marker-alt text-yellow-400 mr-3 text-xl"></i>
+              <span>{heroSlides[currentSlide].location}</span>
+              <span className="mx-4">•</span>
+              <span className="bg-yellow-500 text-gray-900 px-3 py-1 rounded-full text-sm font-bold">
+                {heroSlides[currentSlide].badge}
+              </span>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-4 mb-12">
+              <Link
+                to="/hotels"
+                className="group bg-yellow-500 text-gray-900 px-10 py-5 rounded-2xl font-bold text-lg hover:bg-yellow-400 transition-all duration-300 transform hover:scale-105 shadow-2xl flex items-center justify-center"
+              >
+                <i className="fas fa-crown mr-3"></i>
+                Explore Luxury Stays
+                <i className="fas fa-arrow-right ml-3 transform group-hover:translate-x-1 transition-transform"></i>
+              </Link>
+
+              <button className="group border-2 border-white text-white px-10 py-5 rounded-2xl font-bold text-lg hover:bg-white hover:text-gray-900 transition-all duration-300 transform hover:scale-105 flex items-center justify-center">
+                <i className="fab fa-whatsapp mr-3 text-xl"></i>
+                Instant WhatsApp Booking
+              </button>
+            </div>
+
+            {/* Stats Bar */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-6 border-t border-white/20 pt-8">
+              {stats.map((stat, index) => (
+                <div key={index} className="text-center">
+                  <div className="flex items-center justify-center text-yellow-400 mb-2">
+                    <i className={stat.icon}></i>
+                  </div>
+                  <div className="text-2xl font-bold mb-1">{stat.number}</div>
+                  <div className="text-sm text-gray-300">{stat.label}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Slide Indicators */}
+        <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2 z-20">
+          <div className="flex space-x-3">
+            {heroSlides.map((_, index) => (
+              <button
+                key={index}
+                onClick={() => setCurrentSlide(index)}
+                className={`w-3 h-3 rounded-full transition-all duration-500 ${
+                  index === currentSlide
+                    ? "bg-yellow-400 scale-125"
+                    : "bg-white/50 hover:bg-white/80"
+                }`}
+              />
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Enhanced Quick Search */}
+      <section className="relative z-30 -mt-20">
+        <div className="container mx-auto px-4">
+          <div
+            className="bg-white rounded-3xl shadow-2xl p-8 transform hover:shadow-3xl transition-all duration-500"
+            data-aos="fade-up"
+          >
+            <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 items-end">
+              <div>
+                <label className="block text-sm font-bold text-gray-700 mb-3">
+                  Destination
+                </label>
+                <div className="relative">
+                  <select className="w-full border-2 border-gray-200 rounded-xl px-6 py-4 focus:outline-none focus:border-yellow-500 appearance-none bg-white">
+                    <option>Rishikesh</option>
+                    <option>Haridwar</option>
+                    <option>Mussoorie</option>
+                    <option>Nainital</option>
+                  </select>
+                  <i className="fas fa-chevron-down absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-gray-700 mb-3">
+                  Check-in
+                </label>
+                <input
+                  type="date"
+                  className="w-full border-2 border-gray-200 rounded-xl px-6 py-4 focus:outline-none focus:border-yellow-500"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-gray-700 mb-3">
+                  Check-out
+                </label>
+                <input
+                  type="date"
+                  className="w-full border-2 border-gray-200 rounded-xl px-6 py-4 focus:outline-none focus:border-yellow-500"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-gray-700 mb-3">
+                  Guests
+                </label>
+                <select className="w-full border-2 border-gray-200 rounded-xl px-6 py-4 focus:outline-none focus:border-yellow-500">
+                  <option>2 Adults</option>
+                  <option>1 Adult</option>
+                  <option>2 Adults, 1 Child</option>
+                  <option>Family (4)</option>
+                </select>
+              </div>
+              <div>
+                <button className="w-full bg-yellow-500 text-gray-900 px-8 py-4 rounded-xl font-bold text-lg hover:bg-yellow-400 transition duration-300 transform hover:scale-105 shadow-lg">
+                  <i className="fas fa-search mr-2"></i>
+                  Search Stays
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Premium Hotels Grid - Now using API data */}
+      <section className="py-24 bg-gradient-to-b from-gray-50 to-white">
+        <div className="container mx-auto px-4">
+          <div className="text-center mb-20" data-aos="fade-up">
+            <h2 className="text-5xl md:text-6xl font-bold text-gray-800 mb-6">
+              Curated Luxury Stays
+            </h2>
+            <p className="text-xl text-gray-600 max-w-3xl mx-auto leading-relaxed">
+              Handpicked premium retreats offering unparalleled experiences in
+              the lap of Himalayas
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            {hotels.map((hotel, index) => (
+              <div
+                key={hotel.id || index}
+                data-aos="fade-up"
+                data-aos-delay={index * 200}
+                className="group bg-white rounded-3xl overflow-hidden shadow-2xl hover:shadow-3xl transition-all duration-500 transform hover:-translate-y-2"
+              >
+                <div className="relative overflow-hidden">
+                  <img
+                    src={hotel.image_url}
+                    alt={hotel.name}
+                    className="w-full h-80 object-cover group-hover:scale-110 transition duration-700"
+                    onError={(e) => {
+                      e.target.src =
+                        "https://images.unsplash.com/photo-1618773928121-c32242e63f39?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=80";
+                    }}
+                  />
+                  <div className="absolute top-6 right-6 flex flex-col gap-2">
+                    <span
+                      className={`px-4 py-2 rounded-full text-sm font-bold ${
+                        hotel.badge === "Best Seller"
+                          ? "bg-green-500 text-white"
+                          : hotel.badge === "Luxury"
+                          ? "bg-purple-500 text-white"
+                          : hotel.badge === "Eco Luxury"
+                          ? "bg-emerald-500 text-white"
+                          : "bg-orange-500 text-white"
+                      }`}
+                    >
+                      {hotel.badge}
+                    </span>
+                    {hotel.discount > 0 && (
+                      <span className="bg-red-500 text-white px-3 py-1 rounded-full text-xs font-bold">
+                        {hotel.discount}% OFF
+                      </span>
+                    )}
+                  </div>
+                  <div className="absolute bottom-6 left-6 bg-black/70 text-white px-4 py-2 rounded-2xl backdrop-blur-sm">
+                    <div className="flex items-center">
+                      <span className="text-yellow-400 mr-1">
+                        {hotel.rating}
+                      </span>
+                      <i className="fas fa-star text-yellow-400 mr-2"></i>
+                      <span className="text-sm">({hotel.reviews} reviews)</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="p-8">
+                  <div className="flex justify-between items-start mb-4">
+                    <div>
+                      <h3 className="text-2xl font-bold text-gray-800 mb-2">
+                        {hotel.name}
+                      </h3>
+                      <div className="flex items-center text-gray-600 mb-3">
+                        <i className="fas fa-map-marker-alt text-yellow-500 mr-2"></i>
+                        <span>{hotel.location}</span>
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-3xl font-bold text-yellow-600">
+                        ₹
+                        {hotel.discount > 0
+                          ? (
+                              hotel.price *
+                              (1 - hotel.discount / 100)
+                            ).toLocaleString()
+                          : hotel.price.toLocaleString()}
+                      </div>
+                      {hotel.discount > 0 && (
+                        <div className="text-sm text-gray-500 line-through">
+                          ₹{hotel.price.toLocaleString()}
+                        </div>
+                      )}
+                      <div className="text-xs text-gray-500">per night</div>
+                    </div>
+                  </div>
+
+                  <p className="text-gray-600 mb-6">{hotel.description}</p>
+
+                  <div className="flex flex-wrap gap-2 mb-6">
+                    {hotel.amenities?.slice(0, 4).map((amenity, i) => (
+                      <span
+                        key={i}
+                        className="bg-gray-100 text-gray-700 px-3 py-1 rounded-full text-sm"
+                      >
+                        {amenity}
+                      </span>
+                    ))}
+                    {hotel.amenities?.length > 4 && (
+                      <span className="bg-gray-100 text-gray-700 px-3 py-1 rounded-full text-sm">
+                        +{hotel.amenities.length - 4} more
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex justify-between items-center">
+                    <button
+                      onClick={() => handleWhatsAppBooking(hotel)}
+                      className="flex-1 bg-yellow-500 text-gray-900 px-6 py-3 rounded-xl font-semibold hover:bg-yellow-400 transition duration-300 mr-4"
+                    >
+                      Book Now
+                    </button>
+                    <button className="w-12 h-12 border-2 border-gray-300 rounded-xl flex items-center justify-center hover:border-yellow-500 hover:text-yellow-500 transition duration-300">
+                      <i className="far fa-heart"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* View All Hotels Button */}
+          <div className="text-center mt-12" data-aos="fade-up">
+            <Link
+              to="/hotels"
+              className="inline-flex items-center bg-gray-900 text-white px-8 py-4 rounded-2xl font-bold text-lg hover:bg-gray-800 transition-all duration-300 transform hover:scale-105 shadow-2xl"
+            >
+              <i className="fas fa-hotel mr-3"></i>
+              View All {hotels.length * 3}+ Luxury Stays
+              <i className="fas fa-arrow-right ml-3"></i>
+            </Link>
+          </div>
+        </div>
+      </section>
+      {/* Enhanced Gallery Section */}
+      <section className="py-24 bg-gray-900">
+        <div className="container mx-auto px-4">
+          <div className="text-center mb-16" data-aos="fade-up">
+            <h2 className="text-5xl md:text-6xl font-bold text-white mb-6">
+              Experience Gallery
+            </h2>
+            <p className="text-xl text-gray-300 max-w-3xl mx-auto">
+              Immerse yourself in the beauty and luxury of our retreats
+            </p>
+          </div>
+
+          {/* Gallery Filters */}
+          <div className="flex justify-center mb-12" data-aos="fade-up">
+            <div className="bg-gray-800 rounded-2xl p-2 flex space-x-2">
+              {["all", "rooms", "yoga", "dining", "spa", "pool", "nature"].map(
+                (category) => (
+                  <button
+                    key={category}
+                    onClick={() => setActiveGallery(category)}
+                    className={`px-6 py-3 rounded-xl font-semibold transition duration-300 ${
+                      activeGallery === category
+                        ? "bg-yellow-500 text-gray-900"
+                        : "text-gray-300 hover:text-white"
+                    }`}
+                  >
+                    {category.charAt(0).toUpperCase() + category.slice(1)}
+                  </button>
+                )
+              )}
+            </div>
+          </div>
+
+          {/* Gallery Grid */}
+          <div
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+            data-aos="fade-up"
+          >
+            {galleryImages[activeGallery]?.map((item, index) => (
+              <div
+                key={index}
+                className="group relative aspect-square rounded-3xl overflow-hidden cursor-pointer transform hover:scale-105 transition duration-500"
+              >
+                <img
+                  src={item.image}
+                  alt={item.title}
+                  className="w-full h-full object-cover group-hover:scale-110 transition duration-700"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition duration-500">
+                  <div className="absolute bottom-6 left-6 text-white">
+                    <h3 className="text-xl font-bold mb-2">{item.title}</h3>
+                    <div className="flex items-center">
+                      <span className="text-yellow-400 mr-2">
+                        {item.category}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <div className="absolute top-4 right-4 w-10 h-10 bg-white/20 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition duration-500 backdrop-blur-sm">
+                  <i className="fas fa-expand text-white"></i>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Video Experience Section */}
+      <section className="py-24 bg-gradient-to-br from-blue-50 to-cyan-100">
+        <div className="container mx-auto px-4">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+            <div data-aos="fade-right">
+              <h2 className="text-5xl md:text-6xl font-bold text-gray-800 mb-6">
+                Experience the Magic
+              </h2>
+              <p className="text-xl text-gray-600 mb-8 leading-relaxed">
+                Watch how our guests transform their lives through spiritual
+                journeys, luxury accommodations, and holistic wellness
+                experiences in the heart of Himalayas.
+              </p>
+              <div className="space-y-6">
+                {features.map((feature, index) => (
+                  <div
+                    key={index}
+                    className="flex items-start space-x-4 group cursor-pointer"
+                  >
+                    <div className="bg-yellow-100 w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition duration-300">
+                      <i
+                        className={`${feature.icon} text-yellow-600 text-xl`}
+                      ></i>
+                    </div>
+                    <div className="flex-1">
+                      <h3 className="text-xl font-bold text-gray-800 mb-2 group-hover:text-yellow-600 transition duration-300">
+                        {feature.title}
+                      </h3>
+                      <p className="text-gray-600">{feature.description}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="relative" data-aos="fade-left">
+              <div className="relative rounded-3xl overflow-hidden shadow-2xl">
+                {!isVideoPlaying ? (
+                  <div className="aspect-video bg-gray-800 relative group cursor-pointer">
+                    <img
+                      src="https://images.unsplash.com/photo-1588418076147-8e56c8f87470?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=80"
+                      alt="Video Thumbnail"
+                      className="w-full h-full object-cover opacity-70"
+                    />
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <button
+                        onClick={() => setIsVideoPlaying(true)}
+                        className="w-20 h-20 bg-yellow-500 rounded-full flex items-center justify-center transform group-hover:scale-110 transition duration-300 shadow-2xl"
+                      >
+                        <i className="fas fa-play text-white text-2xl ml-1"></i>
+                      </button>
+                    </div>
+                    <div className="absolute bottom-6 left-6 text-white">
+                      <h3 className="text-2xl font-bold mb-2">
+                        Experience Uttarakhand
+                      </h3>
+                      <p>Watch our 2-minute journey film</p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="aspect-video bg-black">
+                    {/* Video player would go here */}
+                    <div className="w-full h-full flex items-center justify-center text-white">
+                      <div className="text-center">
+                        <i className="fas fa-play-circle text-6xl mb-4"></i>
+                        <p>Video Player</p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Enhanced Testimonials */}
+      <section className="py-24 bg-white">
+        <div className="container mx-auto px-4">
+          <div className="text-center mb-20" data-aos="fade-up">
+            <h2 className="text-5xl md:text-6xl font-bold text-gray-800 mb-6">
+              Guest Stories
+            </h2>
+            <p className="text-xl text-gray-600">
+              Life-changing experiences from our cherished guests
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            {testimonials.map((testimonial, index) => (
+              <div
+                key={index}
+                data-aos="flip-left"
+                data-aos-delay={index * 200}
+                className="bg-gradient-to-br from-gray-50 to-white p-8 rounded-3xl shadow-xl hover:shadow-2xl transition-all duration-500 group"
+              >
+                <div className="flex items-center mb-6">
+                  <img
+                    src={testimonial.image}
+                    alt={testimonial.name}
+                    className="w-16 h-16 rounded-2xl object-cover mr-4 group-hover:scale-110 transition duration-300"
+                  />
+                  <div>
+                    <h4 className="font-bold text-gray-800 text-lg">
+                      {testimonial.name}
+                    </h4>
+                    <p className="text-gray-600 text-sm">
+                      {testimonial.location}
+                    </p>
+                    <p className="text-yellow-600 text-xs font-semibold">
+                      {testimonial.stay}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex mb-4 text-yellow-400 text-sm">
+                  {renderStars(testimonial.rating)}
+                </div>
+                <p className="text-gray-700 italic text-lg leading-relaxed">
+                  "{testimonial.comment}"
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Final CTA */}
+      <section className="py-24 bg-gradient-to-r from-yellow-400 via-yellow-500 to-orange-500 relative overflow-hidden">
+        <div className="absolute inset-0 bg-black/10"></div>
+        <div className="absolute top-0 left-0 w-72 h-72 bg-white/10 rounded-full -translate-x-1/2 -translate-y-1/2"></div>
+        <div className="absolute bottom-0 right-0 w-96 h-96 bg-white/10 rounded-full translate-x-1/2 translate-y-1/2"></div>
+
+        <div className="relative container mx-auto px-4 text-center">
+          <div data-aos="zoom-in">
+            <h2 className="text-5xl md:text-7xl font-bold text-white mb-6">
+              Begin Your Spiritual Journey
+            </h2>
+            <p className="text-2xl text-white/90 mb-12 max-w-4xl mx-auto leading-relaxed">
+              Join thousands of seekers who found peace, luxury, and
+              transformation in the sacred lands of Uttarakhand
+            </p>
+            <div className="flex flex-col sm:flex-row gap-6 justify-center items-center">
+              <Link
+                to="/hotels"
+                className="bg-white text-yellow-600 px-12 py-6 rounded-2xl font-bold text-xl hover:scale-105 transition duration-300 shadow-2xl flex items-center"
+              >
+                <i className="fas fa-crown mr-3"></i>
+                Explore All Retreats
+                <i className="fas fa-arrow-right ml-3"></i>
+              </Link>
+              <button className="border-2 border-white text-white px-12 py-6 rounded-2xl font-bold text-xl hover:bg-white hover:text-yellow-600 transition duration-300 flex items-center">
+                <i className="fab fa-whatsapp mr-3 text-2xl"></i>
+                Get Personal Consultation
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Floating Elements */}
+      <div className="fixed bottom-6 right-6 z-50 flex flex-col gap-4">
+        <button className="bg-green-500 text-white w-14 h-14 rounded-2xl shadow-2xl hover:scale-110 hover:bg-green-600 transition-all duration-300 flex items-center justify-center">
+          <i className="fab fa-whatsapp text-2xl"></i>
+        </button>
+        <button className="bg-blue-500 text-white w-14 h-14 rounded-2xl shadow-2xl hover:scale-110 hover:bg-blue-600 transition-all duration-300 flex items-center justify-center">
+          <i className="fas fa-phone text-xl"></i>
+        </button>
+      </div>
+    </div>
+  );
+};
+
+export default Home;
