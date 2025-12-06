@@ -1,37 +1,74 @@
 // src/components/Layouts/Header.jsx
-import React, { useContext, useState } from 'react';
+import React, { useContext, useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
+
+// Import your logo image
+import logo from '../../../public/images/Uttarakhand-logo.png'; // Adjust path based on your file structure
 
 const Header = () => {
     const { customer, logout, loading } = useContext(AuthContext);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+    const [isVisible, setIsVisible] = useState(true);
+    const [lastScrollY, setLastScrollY] = useState(0);
+    const [headerStyle, setHeaderStyle] = useState({
+        transform: 'translateY(0)',
+        transition: 'transform 0.3s ease-in-out'
+    });
     const navigate = useNavigate();
+    const headerRef = useRef(null);
 
     const handleLogout = () => {
         logout();
         navigate('/');
     };
 
+    useEffect(() => {
+        const handleScroll = () => {
+            const currentScrollY = window.scrollY;
+            
+            // Show header when scrolling up or at the top
+            if (currentScrollY < lastScrollY || currentScrollY < 50) {
+                setIsVisible(true);
+                setHeaderStyle({
+                    transform: 'translateY(0)',
+                    transition: 'transform 0.3s ease-in-out'
+                });
+            } 
+            // Hide header when scrolling down
+            else if (currentScrollY > lastScrollY && currentScrollY > 100) {
+                setIsVisible(false);
+                setHeaderStyle({
+                    transform: 'translateY(-100%)',
+                    transition: 'transform 0.3s ease-in-out'
+                });
+            }
+            
+            setLastScrollY(currentScrollY);
+        };
+
+        window.addEventListener('scroll', handleScroll, { passive: true });
+        
+        return () => {
+            window.removeEventListener('scroll', handleScroll);
+        };
+    }, [lastScrollY]);
+
     // Show loading state
     if (loading) {
         return (
-            <nav className="fixed top-0 w-full z-50 bg-white/95 backdrop-blur-lg shadow-xl py-4">
+            <nav 
+                className="fixed top-0 w-full z-50 bg-white/95 backdrop-blur-lg shadow-xl py-4 transition-all duration-300"
+                style={{ transform: 'translateY(0)' }}
+            >
                 <div className="container mx-auto px-4">
                     <div className="flex justify-between items-center">
-                        <div className="flex items-center space-x-3">
+                        <Link to="/" className="flex items-center space-x-3">
+                            {/* Logo placeholder while loading */}
                             <div className="bg-yellow-500 p-2 rounded-xl">
                                 <i className="fas fa-mountain text-white text-xl"></i>
                             </div>
-                            <div>
-                                <span className="text-2xl font-bold text-gray-800 block leading-tight">
-                                    Uttarakhand
-                                </span>
-                                <span className="text-sm text-yellow-600 block leading-tight">
-                                    Luxury Retreats
-                                </span>
-                            </div>
-                        </div>
+                        </Link>
                         <div className="text-gray-500 text-sm">Loading...</div>
                     </div>
                 </div>
@@ -41,21 +78,31 @@ const Header = () => {
 
     return (
         <>
-            <nav className="fixed top-0 w-full z-50 bg-white/95 backdrop-blur-lg shadow-xl py-4">
+            <nav 
+                ref={headerRef}
+                className="fixed top-0 w-full z-50 bg-white/95 backdrop-blur-lg shadow-xl py-4"
+                style={headerStyle}
+            >
                 <div className="container mx-auto px-4">
                     <div className="flex justify-between items-center">
                         {/* Logo */}
                         <Link to="/" className="flex items-center space-x-3">
-                            <div className="bg-yellow-500 p-2 rounded-xl">
-                                <i className="fas fa-mountain text-white text-xl"></i>
-                            </div>
-                            <div>
-                                <span className="text-2xl font-bold text-gray-800 block leading-tight">
-                                    Uttarakhand
-                                </span>
-                                <span className="text-sm text-yellow-600 block leading-tight">
-                                    Luxury Retreats
-                                </span>
+                            {/* Logo Image */}
+                            <div className="flex items-center space-x-3">
+                                <img 
+                                    src={logo} 
+                                    alt="Uttarakhand Luxury Retreats Logo"
+                                    className="h-24 w-auto" // Adjust height as needed
+                                    onError={(e) => {
+                                        // Fallback to icon if logo doesn't load
+                                        e.target.style.display = 'none';
+                                        e.target.parentElement.innerHTML = `
+                                            <div class="bg-yellow-500 p-2 rounded-xl">
+                                                <i class="fas fa-mountain text-white text-xl"></i>
+                                            </div>
+                                        `;
+                                    }}
+                                />
                             </div>
                         </Link>
 

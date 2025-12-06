@@ -12,6 +12,20 @@ const Home = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
+  // Logo Color Theme Variables
+  const themeColors = {
+    snowWhite: "#E0F2F7",
+    mountainBlue: "#569BB8",
+    seafoamGreen: "#A4C6B1",
+    darkGray: "#202124",
+    lightOrange: "#D89F6B",
+    darkBrown: "#8B623A",
+    ceruleanBlue: "#397FAF",
+    maroon: "#8B353A",
+    oliveGreen: "#70732A",
+    pureBlack: "#000000",
+  };
+
   useEffect(() => {
     AOS.init({
       duration: 1200,
@@ -37,7 +51,6 @@ const Home = () => {
       const response = await hotelService.getAllHotels();
 
       if (response.data.success) {
-        // Use the API data directly or enhance it as needed
         const enhancedHotels = response.data.data.map((hotel) => ({
           ...hotel,
           rating: hotel.rating || Math.random() * 1 + 4,
@@ -56,27 +69,23 @@ const Home = () => {
           discount:
             hotel.discount ||
             (Math.random() > 0.5 ? Math.floor(Math.random() * 30) + 10 : 0),
-          // Ensure we have proper image URL
           image_url: hotel.image_url?.startsWith("/")
             ? `http://localhost:8000${hotel.image_url}`
             : hotel.image_url,
         }));
-        setHotels(enhancedHotels.slice(0, 4)); // Show only first 4 hotels on home page
+        setHotels(enhancedHotels.slice(0, 4));
       } else {
         setError(response.data.message || "Failed to fetch hotels");
-        // Fallback to mock data if API fails
         setHotels(getMockHotels().slice(0, 4));
       }
     } catch (err) {
       console.error("Hotels fetch error:", err);
-      // Fallback to mock data if API fails
       setHotels(getMockHotels().slice(0, 4));
     } finally {
       setLoading(false);
     }
   };
 
-  // Mock data fallback function
   const getMockHotels = () => [
     {
       id: 1,
@@ -334,16 +343,12 @@ const Home = () => {
     window.open(`https://wa.me/918410532027?text=${encodedMessage}`, "_blank");
   };
 
-  // Loading state for hotels section
   if (loading) {
     return (
       <div className="min-h-screen overflow-hidden">
-        {/* Keep the hero section visible while loading */}
         <section className="relative h-screen overflow-hidden">
-          {/* ... hero section content remains the same ... */}
+          {/* Hero section */}
         </section>
-
-        {/* Loading state for hotels section */}
         <section className="py-24 bg-gradient-to-b from-gray-50 to-white">
           <div className="container mx-auto px-4">
             <div className="text-center mb-20">
@@ -355,7 +360,7 @@ const Home = () => {
               </p>
             </div>
             <div className="flex justify-center items-center py-12">
-              <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-yellow-500"></div>
+              <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-[#397FAF]"></div>
             </div>
           </div>
         </section>
@@ -365,8 +370,8 @@ const Home = () => {
 
   return (
     <div className="min-h-screen overflow-hidden">
-      {/* Enhanced Hero Section with Parallax */}
-      <section className="relative h-screen overflow-hidden">
+      {/* Enhanced Hero Section with Logo Color Theme */}
+      <section className="relative h-screen overflow-hidden" style={{ backgroundColor: themeColors.pureBlack }}>
         {heroSlides.map((slide, index) => (
           <div
             key={index}
@@ -384,11 +389,11 @@ const Home = () => {
           </div>
         ))}
 
-        {/* Animated Background Elements */}
+        {/* Animated Background Elements with Logo Colors */}
         <div className="absolute inset-0 overflow-hidden">
-          <div className="absolute top-20 left-10 w-4 h-4 bg-yellow-400 rounded-full animate-pulse"></div>
-          <div className="absolute top-40 right-20 w-6 h-6 bg-white/30 rounded-full animate-pulse animation-delay-1000"></div>
-          <div className="absolute bottom-32 left-1/4 w-3 h-3 bg-yellow-300 rounded-full animate-pulse animation-delay-2000"></div>
+          <div className="absolute top-20 left-10 w-4 h-4 bg-[#E0F2F7] rounded-full animate-pulse"></div>
+          <div className="absolute top-40 right-20 w-6 h-6 bg-[#569BB8]/30 rounded-full animate-pulse animation-delay-1000"></div>
+          <div className="absolute bottom-32 left-1/4 w-3 h-3 bg-[#D89F6B] rounded-full animate-pulse animation-delay-2000"></div>
         </div>
 
         <div className="relative z-10 container mx-auto px-4 h-full flex items-center">
@@ -398,25 +403,25 @@ const Home = () => {
             data-aos-delay="200"
           >
             <div className="flex items-center mb-6">
-              <div className="w-16 h-1 bg-yellow-400 mr-4"></div>
-              <span className="text-yellow-400 font-semibold tracking-widest">
+              <div className="w-16 h-1 bg-[#397FAF] mr-4"></div>
+              <span className="text-[#E0F2F7] font-semibold tracking-widest">
                 PREMIUM UTTARAKHAND RETREATS
               </span>
             </div>
 
-            <h1 className="text-6xl md:text-8xl font-bold mb-6 leading-tight">
+            <h1 className="text-6xl md:text-8xl font-bold mb-6 leading-tight text-[#E0F2F7]">
               {heroSlides[currentSlide].title}
             </h1>
 
-            <p className="text-2xl md:text-3xl mb-8 text-gray-200 font-light">
+            <p className="text-2xl md:text-3xl mb-8 text-[#A4C6B1] font-light">
               {heroSlides[currentSlide].subtitle}
             </p>
 
             <div className="flex items-center mb-8 text-lg">
-              <i className="fas fa-map-marker-alt text-yellow-400 mr-3 text-xl"></i>
+              <i className="fas fa-map-marker-alt text-[#397FAF] mr-3 text-xl"></i>
               <span>{heroSlides[currentSlide].location}</span>
               <span className="mx-4">•</span>
-              <span className="bg-yellow-500 text-gray-900 px-3 py-1 rounded-full text-sm font-bold">
+              <span className="bg-[#8B353A] text-white px-3 py-1 rounded-full text-sm font-bold">
                 {heroSlides[currentSlide].badge}
               </span>
             </div>
@@ -424,28 +429,31 @@ const Home = () => {
             <div className="flex flex-col sm:flex-row gap-4 mb-12">
               <Link
                 to="/hotels"
-                className="group bg-yellow-500 text-gray-900 px-10 py-5 rounded-2xl font-bold text-lg hover:bg-yellow-400 transition-all duration-300 transform hover:scale-105 shadow-2xl flex items-center justify-center"
+                className="group bg-gradient-to-r from-[#397FAF] to-[#569BB8] text-white px-10 py-5 rounded-2xl font-bold text-lg hover:from-[#569BB8] hover:to-[#397FAF] transition-all duration-300 transform hover:scale-105 shadow-2xl flex items-center justify-center"
               >
-                <i className="fas fa-crown mr-3"></i>
+                <i className="fas fa-crown mr-3 text-[#E0F2F7]"></i>
                 Explore Luxury Stays
                 <i className="fas fa-arrow-right ml-3 transform group-hover:translate-x-1 transition-transform"></i>
               </Link>
 
-              <button className="group border-2 border-white text-white px-10 py-5 rounded-2xl font-bold text-lg hover:bg-white hover:text-gray-900 transition-all duration-300 transform hover:scale-105 flex items-center justify-center">
+              <button 
+                className="group border-2 border-[#E0F2F7] text-[#E0F2F7] px-10 py-5 rounded-2xl font-bold text-lg hover:bg-[#E0F2F7] hover:text-gray-900 transition-all duration-300 transform hover:scale-105 flex items-center justify-center"
+                style={{ borderColor: themeColors.snowWhite, color: themeColors.snowWhite }}
+              >
                 <i className="fab fa-whatsapp mr-3 text-xl"></i>
                 Instant WhatsApp Booking
               </button>
             </div>
 
-            {/* Stats Bar */}
+            {/* Stats Bar with Logo Colors */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-6 border-t border-white/20 pt-8">
               {stats.map((stat, index) => (
                 <div key={index} className="text-center">
-                  <div className="flex items-center justify-center text-yellow-400 mb-2">
+                  <div className="flex items-center justify-center text-[#569BB8] mb-2">
                     <i className={stat.icon}></i>
                   </div>
-                  <div className="text-2xl font-bold mb-1">{stat.number}</div>
-                  <div className="text-sm text-gray-300">{stat.label}</div>
+                  <div className="text-2xl font-bold mb-1 text-[#E0F2F7]">{stat.number}</div>
+                  <div className="text-sm text-[#A4C6B1]">{stat.label}</div>
                 </div>
               ))}
             </div>
@@ -461,7 +469,7 @@ const Home = () => {
                 onClick={() => setCurrentSlide(index)}
                 className={`w-3 h-3 rounded-full transition-all duration-500 ${
                   index === currentSlide
-                    ? "bg-yellow-400 scale-125"
+                    ? "bg-[#397FAF] scale-125"
                     : "bg-white/50 hover:bg-white/80"
                 }`}
               />
@@ -470,11 +478,11 @@ const Home = () => {
         </div>
       </section>
 
-      {/* Enhanced Quick Search */}
+      {/* Enhanced Quick Search with Logo Colors */}
       <section className="relative z-30 -mt-20">
         <div className="container mx-auto px-4">
           <div
-            className="bg-white rounded-3xl shadow-2xl p-8 transform hover:shadow-3xl transition-all duration-500"
+            className="bg-white rounded-3xl shadow-2xl p-8 transform hover:shadow-3xl transition-all duration-500 border border-[#70732A]/20"
             data-aos="fade-up"
           >
             <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 items-end">
@@ -483,7 +491,7 @@ const Home = () => {
                   Destination
                 </label>
                 <div className="relative">
-                  <select className="w-full border-2 border-gray-200 rounded-xl px-6 py-4 focus:outline-none focus:border-yellow-500 appearance-none bg-white">
+                  <select className="w-full border-2 border-[#A4C6B1] rounded-xl px-6 py-4 focus:outline-none focus:border-[#397FAF] appearance-none bg-white">
                     <option>Rishikesh</option>
                     <option>Haridwar</option>
                     <option>Mussoorie</option>
@@ -498,7 +506,7 @@ const Home = () => {
                 </label>
                 <input
                   type="date"
-                  className="w-full border-2 border-gray-200 rounded-xl px-6 py-4 focus:outline-none focus:border-yellow-500"
+                  className="w-full border-2 border-[#A4C6B1] rounded-xl px-6 py-4 focus:outline-none focus:border-[#397FAF]"
                 />
               </div>
               <div>
@@ -507,14 +515,14 @@ const Home = () => {
                 </label>
                 <input
                   type="date"
-                  className="w-full border-2 border-gray-200 rounded-xl px-6 py-4 focus:outline-none focus:border-yellow-500"
+                  className="w-full border-2 border-[#A4C6B1] rounded-xl px-6 py-4 focus:outline-none focus:border-[#397FAF]"
                 />
               </div>
               <div>
                 <label className="block text-sm font-bold text-gray-700 mb-3">
                   Guests
                 </label>
-                <select className="w-full border-2 border-gray-200 rounded-xl px-6 py-4 focus:outline-none focus:border-yellow-500">
+                <select className="w-full border-2 border-[#A4C6B1] rounded-xl px-6 py-4 focus:outline-none focus:border-[#397FAF]">
                   <option>2 Adults</option>
                   <option>1 Adult</option>
                   <option>2 Adults, 1 Child</option>
@@ -522,7 +530,9 @@ const Home = () => {
                 </select>
               </div>
               <div>
-                <button className="w-full bg-yellow-500 text-gray-900 px-8 py-4 rounded-xl font-bold text-lg hover:bg-yellow-400 transition duration-300 transform hover:scale-105 shadow-lg">
+                <button 
+                  className="w-full bg-gradient-to-r from-[#397FAF] to-[#569BB8] text-white px-8 py-4 rounded-xl font-bold text-lg hover:from-[#569BB8] hover:to-[#397FAF] transition duration-300 transform hover:scale-105 shadow-lg"
+                >
                   <i className="fas fa-search mr-2"></i>
                   Search Stays
                 </button>
@@ -532,8 +542,8 @@ const Home = () => {
         </div>
       </section>
 
-      {/* Premium Hotels Grid - Now using API data */}
-      <section className="py-24 bg-gradient-to-b from-gray-50 to-white">
+      {/* Premium Hotels Grid */}
+      <section className="py-24 bg-gradient-to-b from-[#F0F8FF] to-white">
         <div className="container mx-auto px-4">
           <div className="text-center mb-20" data-aos="fade-up">
             <h2 className="text-5xl md:text-6xl font-bold text-gray-800 mb-6">
@@ -551,7 +561,7 @@ const Home = () => {
                 key={hotel.id || index}
                 data-aos="fade-up"
                 data-aos-delay={index * 200}
-                className="group bg-white rounded-3xl overflow-hidden shadow-2xl hover:shadow-3xl transition-all duration-500 transform hover:-translate-y-2"
+                className="group bg-white rounded-3xl overflow-hidden shadow-2xl hover:shadow-3xl transition-all duration-500 transform hover:-translate-y-2 border border-[#70732A]/10"
               >
                 <div className="relative overflow-hidden">
                   <img
@@ -565,30 +575,29 @@ const Home = () => {
                   />
                   <div className="absolute top-6 right-6 flex flex-col gap-2">
                     <span
-                      className={`px-4 py-2 rounded-full text-sm font-bold ${
-                        hotel.badge === "Best Seller"
-                          ? "bg-green-500 text-white"
-                          : hotel.badge === "Luxury"
-                          ? "bg-purple-500 text-white"
-                          : hotel.badge === "Eco Luxury"
-                          ? "bg-emerald-500 text-white"
-                          : "bg-orange-500 text-white"
-                      }`}
+                      className="px-4 py-2 rounded-full text-sm font-bold text-white"
+                      style={{ backgroundColor: themeColors.maroon }}
                     >
                       {hotel.badge}
                     </span>
                     {hotel.discount > 0 && (
-                      <span className="bg-red-500 text-white px-3 py-1 rounded-full text-xs font-bold">
+                      <span 
+                        className="text-white px-3 py-1 rounded-full text-xs font-bold"
+                        style={{ backgroundColor: themeColors.ceruleanBlue }}
+                      >
                         {hotel.discount}% OFF
                       </span>
                     )}
                   </div>
-                  <div className="absolute bottom-6 left-6 bg-black/70 text-white px-4 py-2 rounded-2xl backdrop-blur-sm">
+                  <div 
+                    className="absolute bottom-6 left-6 text-white px-4 py-2 rounded-2xl backdrop-blur-sm"
+                    style={{ backgroundColor: `${themeColors.pureBlack}80` }}
+                  >
                     <div className="flex items-center">
-                      <span className="text-yellow-400 mr-1">
+                      <span className="text-[#E0F2F7] mr-1">
                         {hotel.rating}
                       </span>
-                      <i className="fas fa-star text-yellow-400 mr-2"></i>
+                      <i className="fas fa-star text-[#E0F2F7] mr-2"></i>
                       <span className="text-sm">({hotel.reviews} reviews)</span>
                     </div>
                   </div>
@@ -601,12 +610,15 @@ const Home = () => {
                         {hotel.name}
                       </h3>
                       <div className="flex items-center text-gray-600 mb-3">
-                        <i className="fas fa-map-marker-alt text-yellow-500 mr-2"></i>
+                        <i className="fas fa-map-marker-alt text-[#397FAF] mr-2"></i>
                         <span>{hotel.location}</span>
                       </div>
                     </div>
                     <div className="text-right">
-                      <div className="text-3xl font-bold text-yellow-600">
+                      <div 
+                        className="text-3xl font-bold"
+                        style={{ color: themeColors.ceruleanBlue }}
+                      >
                         ₹
                         {hotel.discount > 0
                           ? (
@@ -630,13 +642,17 @@ const Home = () => {
                     {hotel.amenities?.slice(0, 4).map((amenity, i) => (
                       <span
                         key={i}
-                        className="bg-gray-100 text-gray-700 px-3 py-1 rounded-full text-sm"
+                        className="px-3 py-1 rounded-full text-sm text-white"
+                        style={{ backgroundColor: themeColors.seafoamGreen }}
                       >
                         {amenity}
                       </span>
                     ))}
                     {hotel.amenities?.length > 4 && (
-                      <span className="bg-gray-100 text-gray-700 px-3 py-1 rounded-full text-sm">
+                      <span 
+                        className="px-3 py-1 rounded-full text-sm text-white"
+                        style={{ backgroundColor: themeColors.mountainBlue }}
+                      >
                         +{hotel.amenities.length - 4} more
                       </span>
                     )}
@@ -645,11 +661,21 @@ const Home = () => {
                   <div className="flex justify-between items-center">
                     <button
                       onClick={() => handleWhatsAppBooking(hotel)}
-                      className="flex-1 bg-yellow-500 text-gray-900 px-6 py-3 rounded-xl font-semibold hover:bg-yellow-400 transition duration-300 mr-4"
+                      className="flex-1 text-white px-6 py-3 rounded-xl font-semibold transition duration-300 mr-4 transform hover:scale-105"
+                      style={{ 
+                        backgroundColor: themeColors.ceruleanBlue,
+                        backgroundImage: `linear-gradient(135deg, ${themeColors.ceruleanBlue}, ${themeColors.mountainBlue})`
+                      }}
                     >
                       Book Now
                     </button>
-                    <button className="w-12 h-12 border-2 border-gray-300 rounded-xl flex items-center justify-center hover:border-yellow-500 hover:text-yellow-500 transition duration-300">
+                    <button 
+                      className="w-12 h-12 rounded-xl flex items-center justify-center transition duration-300 transform hover:scale-110"
+                      style={{ 
+                        border: `2px solid ${themeColors.lightOrange}`,
+                        color: themeColors.lightOrange
+                      }}
+                    >
                       <i className="far fa-heart"></i>
                     </button>
                   </div>
@@ -662,7 +688,11 @@ const Home = () => {
           <div className="text-center mt-12" data-aos="fade-up">
             <Link
               to="/hotels"
-              className="inline-flex items-center bg-gray-900 text-white px-8 py-4 rounded-2xl font-bold text-lg hover:bg-gray-800 transition-all duration-300 transform hover:scale-105 shadow-2xl"
+              className="inline-flex items-center text-white px-8 py-4 rounded-2xl font-bold text-lg transition-all duration-300 transform hover:scale-105 shadow-2xl"
+              style={{ 
+                backgroundColor: themeColors.darkBrown,
+                backgroundImage: `linear-gradient(135deg, ${themeColors.darkBrown}, ${themeColors.lightOrange})`
+              }}
             >
               <i className="fas fa-hotel mr-3"></i>
               View All {hotels.length * 3}+ Luxury Stays
@@ -671,8 +701,12 @@ const Home = () => {
           </div>
         </div>
       </section>
+
       {/* Enhanced Gallery Section */}
-      <section className="py-24 bg-gray-900">
+      <section 
+        className="py-24"
+        style={{ backgroundColor: themeColors.pureBlack }}
+      >
         <div className="container mx-auto px-4">
           <div className="text-center mb-16" data-aos="fade-up">
             <h2 className="text-5xl md:text-6xl font-bold text-white mb-6">
@@ -685,7 +719,10 @@ const Home = () => {
 
           {/* Gallery Filters */}
           <div className="flex justify-center mb-12" data-aos="fade-up">
-            <div className="bg-gray-800 rounded-2xl p-2 flex space-x-2">
+            <div 
+              className="rounded-2xl p-2 flex space-x-2"
+              style={{ backgroundColor: themeColors.darkGray }}
+            >
               {["all", "rooms", "yoga", "dining", "spa", "pool", "nature"].map(
                 (category) => (
                   <button
@@ -693,9 +730,12 @@ const Home = () => {
                     onClick={() => setActiveGallery(category)}
                     className={`px-6 py-3 rounded-xl font-semibold transition duration-300 ${
                       activeGallery === category
-                        ? "bg-yellow-500 text-gray-900"
+                        ? "text-white"
                         : "text-gray-300 hover:text-white"
                     }`}
+                    style={{
+                      backgroundColor: activeGallery === category ? themeColors.ceruleanBlue : 'transparent'
+                    }}
                   >
                     {category.charAt(0).toUpperCase() + category.slice(1)}
                   </button>
@@ -719,17 +759,25 @@ const Home = () => {
                   alt={item.title}
                   className="w-full h-full object-cover group-hover:scale-110 transition duration-700"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition duration-500">
+                <div 
+                  className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition duration-500"
+                >
                   <div className="absolute bottom-6 left-6 text-white">
                     <h3 className="text-xl font-bold mb-2">{item.title}</h3>
                     <div className="flex items-center">
-                      <span className="text-yellow-400 mr-2">
+                      <span 
+                        className="mr-2"
+                        style={{ color: themeColors.seafoamGreen }}
+                      >
                         {item.category}
                       </span>
                     </div>
                   </div>
                 </div>
-                <div className="absolute top-4 right-4 w-10 h-10 bg-white/20 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition duration-500 backdrop-blur-sm">
+                <div 
+                  className="absolute top-4 right-4 w-10 h-10 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition duration-500 backdrop-blur-sm"
+                  style={{ backgroundColor: `${themeColors.ceruleanBlue}40` }}
+                >
                   <i className="fas fa-expand text-white"></i>
                 </div>
               </div>
@@ -739,7 +787,12 @@ const Home = () => {
       </section>
 
       {/* Video Experience Section */}
-      <section className="py-24 bg-gradient-to-br from-blue-50 to-cyan-100">
+      <section 
+        className="py-24 bg-gradient-to-br"
+        style={{ 
+          background: `linear-gradient(135deg, ${themeColors.snowWhite}20, ${themeColors.mountainBlue}10)`
+        }}
+      >
         <div className="container mx-auto px-4">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
             <div data-aos="fade-right">
@@ -757,13 +810,25 @@ const Home = () => {
                     key={index}
                     className="flex items-start space-x-4 group cursor-pointer"
                   >
-                    <div className="bg-yellow-100 w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition duration-300">
+                    <div 
+                      className="w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition duration-300"
+                      style={{ backgroundColor: `${themeColors.seafoamGreen}20` }}
+                    >
                       <i
-                        className={`${feature.icon} text-yellow-600 text-xl`}
+                        className={feature.icon}
+                        style={{ color: themeColors.mountainBlue }}
                       ></i>
                     </div>
                     <div className="flex-1">
-                      <h3 className="text-xl font-bold text-gray-800 mb-2 group-hover:text-yellow-600 transition duration-300">
+                      <h3 
+                        className="text-xl font-bold text-gray-800 mb-2 group-hover:transition duration-300"
+                        style={{ 
+                          color: themeColors.mountainBlue,
+                          ':hover': {
+                            color: themeColors.ceruleanBlue
+                          }
+                        }}
+                      >
                         {feature.title}
                       </h3>
                       <p className="text-gray-600">{feature.description}</p>
@@ -785,7 +850,8 @@ const Home = () => {
                     <div className="absolute inset-0 flex items-center justify-center">
                       <button
                         onClick={() => setIsVideoPlaying(true)}
-                        className="w-20 h-20 bg-yellow-500 rounded-full flex items-center justify-center transform group-hover:scale-110 transition duration-300 shadow-2xl"
+                        className="w-20 h-20 rounded-full flex items-center justify-center transform group-hover:scale-110 transition duration-300 shadow-2xl"
+                        style={{ backgroundColor: themeColors.ceruleanBlue }}
                       >
                         <i className="fas fa-play text-white text-2xl ml-1"></i>
                       </button>
@@ -799,7 +865,6 @@ const Home = () => {
                   </div>
                 ) : (
                   <div className="aspect-video bg-black">
-                    {/* Video player would go here */}
                     <div className="w-full h-full flex items-center justify-center text-white">
                       <div className="text-center">
                         <i className="fas fa-play-circle text-6xl mb-4"></i>
@@ -832,7 +897,8 @@ const Home = () => {
                 key={index}
                 data-aos="flip-left"
                 data-aos-delay={index * 200}
-                className="bg-gradient-to-br from-gray-50 to-white p-8 rounded-3xl shadow-xl hover:shadow-2xl transition-all duration-500 group"
+                className="bg-gradient-to-br from-gray-50 to-white p-8 rounded-3xl shadow-xl hover:shadow-2xl transition-all duration-500 group border"
+                style={{ borderColor: `${themeColors.seafoamGreen}30` }}
               >
                 <div className="flex items-center mb-6">
                   <img
@@ -841,18 +907,24 @@ const Home = () => {
                     className="w-16 h-16 rounded-2xl object-cover mr-4 group-hover:scale-110 transition duration-300"
                   />
                   <div>
-                    <h4 className="font-bold text-gray-800 text-lg">
+                    <h4 
+                      className="font-bold text-lg"
+                      style={{ color: themeColors.mountainBlue }}
+                    >
                       {testimonial.name}
                     </h4>
                     <p className="text-gray-600 text-sm">
                       {testimonial.location}
                     </p>
-                    <p className="text-yellow-600 text-xs font-semibold">
+                    <p 
+                      className="text-xs font-semibold"
+                      style={{ color: themeColors.lightOrange }}
+                    >
                       {testimonial.stay}
                     </p>
                   </div>
                 </div>
-                <div className="flex mb-4 text-yellow-400 text-sm">
+                <div className="flex mb-4 text-sm">
                   {renderStars(testimonial.rating)}
                 </div>
                 <p className="text-gray-700 italic text-lg leading-relaxed">
@@ -865,7 +937,12 @@ const Home = () => {
       </section>
 
       {/* Final CTA */}
-      <section className="py-24 bg-gradient-to-r from-yellow-400 via-yellow-500 to-orange-500 relative overflow-hidden">
+      <section 
+        className="py-24 relative overflow-hidden"
+        style={{ 
+          background: `linear-gradient(135deg, ${themeColors.ceruleanBlue}, ${themeColors.mountainBlue})`
+        }}
+      >
         <div className="absolute inset-0 bg-black/10"></div>
         <div className="absolute top-0 left-0 w-72 h-72 bg-white/10 rounded-full -translate-x-1/2 -translate-y-1/2"></div>
         <div className="absolute bottom-0 right-0 w-96 h-96 bg-white/10 rounded-full translate-x-1/2 translate-y-1/2"></div>
@@ -882,13 +959,25 @@ const Home = () => {
             <div className="flex flex-col sm:flex-row gap-6 justify-center items-center">
               <Link
                 to="/hotels"
-                className="bg-white text-yellow-600 px-12 py-6 rounded-2xl font-bold text-xl hover:scale-105 transition duration-300 shadow-2xl flex items-center"
+                className="bg-white px-12 py-6 rounded-2xl font-bold text-xl hover:scale-105 transition duration-300 shadow-2xl flex items-center"
+                style={{ 
+                  color: themeColors.ceruleanBlue,
+                  background: `linear-gradient(135deg, white, ${themeColors.snowWhite})`
+                }}
               >
                 <i className="fas fa-crown mr-3"></i>
                 Explore All Retreats
                 <i className="fas fa-arrow-right ml-3"></i>
               </Link>
-              <button className="border-2 border-white text-white px-12 py-6 rounded-2xl font-bold text-xl hover:bg-white hover:text-yellow-600 transition duration-300 flex items-center">
+              <button 
+                className="border-2 border-white text-white px-12 py-6 rounded-2xl font-bold text-xl hover:bg-white transition duration-300 flex items-center"
+                style={{ 
+                  ':hover': {
+                    backgroundColor: 'white',
+                    color: themeColors.ceruleanBlue
+                  }
+                }}
+              >
                 <i className="fab fa-whatsapp mr-3 text-2xl"></i>
                 Get Personal Consultation
               </button>
@@ -899,10 +988,16 @@ const Home = () => {
 
       {/* Floating Elements */}
       <div className="fixed bottom-6 right-6 z-50 flex flex-col gap-4">
-        <button className="bg-green-500 text-white w-14 h-14 rounded-2xl shadow-2xl hover:scale-110 hover:bg-green-600 transition-all duration-300 flex items-center justify-center">
+        <button 
+          className="text-white w-14 h-14 rounded-2xl shadow-2xl hover:scale-110 transition-all duration-300 flex items-center justify-center"
+          style={{ backgroundColor: themeColors.ceruleanBlue }}
+        >
           <i className="fab fa-whatsapp text-2xl"></i>
         </button>
-        <button className="bg-blue-500 text-white w-14 h-14 rounded-2xl shadow-2xl hover:scale-110 hover:bg-blue-600 transition-all duration-300 flex items-center justify-center">
+        <button 
+          className="text-white w-14 h-14 rounded-2xl shadow-2xl hover:scale-110 transition-all duration-300 flex items-center justify-center"
+          style={{ backgroundColor: themeColors.mountainBlue }}
+        >
           <i className="fas fa-phone text-xl"></i>
         </button>
       </div>

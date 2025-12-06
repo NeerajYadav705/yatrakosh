@@ -2,12 +2,12 @@
     class="bg-primary-900 text-white w-64 space-y-8 py-7 px-4 flex flex-col transform transition-all duration-300 ease-in-out">
     <!-- Logo -->
     <div class="flex items-center space-x-3 px-2 group">
-        <div class="bg-blue-500 p-2 rounded-lg transform group-hover:scale-110 transition-transform duration-300">
-            <i class="fas fa-hotel text-xl"></i>
+        <div class="transform group-hover:scale-110 transition-transform duration-300">
+            <img src="{{ asset("images/Uttarakhand-logo.png") }}" alt="" srcset="">
         </div>
         <div>
             <h1 class="text-xl font-bold bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
-                TravelAdmin
+                Yatrakosh
             </h1>
             <p class="text-primary-300 text-xs">Management Portal</p>
         </div>
