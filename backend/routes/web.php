@@ -29,8 +29,11 @@ Route::middleware('auth')->group(function () {
         Route::resource('hotels', HotelController::class);
         Route::resource('vehicles', VehicleController::class);
         Route::resource('packages', PackageController::class);
-        Route::resource('bookings', BookingController::class); 
-        
+        Route::resource('bookings', BookingController::class);
+
+        // Image upload route for Summernote editor
+        Route::post('upload-image', [HotelController::class, 'uploadImage'])->name('upload.image');
+
         // Only add these additional routes if you need them for specific functionality
         Route::get('/customers/{id}/details', [BookingController::class, 'getCustomerDetails'])->name('customers.details');
         Route::post('/bookings/calculate-amount', [BookingController::class, 'calculateAmount'])->name('bookings.calculate-amount');

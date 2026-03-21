@@ -1,3 +1,4 @@
+{{-- resources/views/admin/layout/master.blade.php --}}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,6 +7,10 @@
     <title>@yield('title', 'Admin - Yatrakosh')</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <!-- Summernote CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/summernote@0.8.18/dist/summernote-lite.min.css" rel="stylesheet">
+    
     <script>
         tailwind.config = {
             theme: {
@@ -69,7 +74,29 @@
             transform: translateY(-1px);
             box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
         }
+        
+        /* Summernote Custom Styles */
+        .note-editor {
+            border-radius: 0.5rem;
+            border-color: #e2e8f0;
+        }
+        .note-editor.note-frame {
+            border-color: #e2e8f0;
+        }
+        .note-editor .note-toolbar {
+            background-color: #f8fafc;
+            border-bottom-color: #e2e8f0;
+            border-radius: 0.5rem 0.5rem 0 0;
+        }
+        .note-editor .note-editable {
+            min-height: 300px;
+            background-color: white;
+        }
+        .note-editor .note-editable:focus {
+            outline: none;
+        }
     </style>
+    @stack('styles')
 </head>
 <body class="bg-primary-50 font-sans antialiased">
     <div class="flex h-screen overflow-hidden">
@@ -118,6 +145,12 @@
         </div>
     </div>
 
+    <!-- jQuery (required for Summernote) -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    
+    <!-- Summernote JS -->
+    <script src="https://cdn.jsdelivr.net/npm/summernote@0.8.18/dist/summernote-lite.min.js"></script>
+    
     <script>
         // Micro-interactions
         document.addEventListener('DOMContentLoaded', function() {
@@ -157,5 +190,7 @@
             });
         });
     </script>
+    
+    @stack('scripts')
 </body>
 </html>

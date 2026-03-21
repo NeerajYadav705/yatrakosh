@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import AOS from "aos";
 import "aos/dist/aos.css";
 import { hotelService } from "../services/api";
@@ -11,6 +11,7 @@ const Home = () => {
   const [hotels, setHotels] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const navigate = useNavigate();
 
   // Logo Color Theme Variables
   const themeColors = {
@@ -24,6 +25,14 @@ const Home = () => {
     maroon: "#8B353A",
     oliveGreen: "#70732A",
     pureBlack: "#000000",
+  };
+
+  // Helper function to strip HTML tags
+  const stripHtmlTags = (html) => {
+    if (!html) return "";
+    const tmp = document.createElement("div");
+    tmp.innerHTML = html;
+    return tmp.textContent || tmp.innerText || "";
   };
 
   useEffect(() => {
@@ -50,125 +59,78 @@ const Home = () => {
 
       const response = await hotelService.getAllHotels();
 
-      if (response.data.success) {
-        const enhancedHotels = response.data.data.map((hotel) => ({
-          ...hotel,
-          rating: hotel.rating || Math.random() * 1 + 4,
-          reviews: hotel.reviews || Math.floor(Math.random() * 500) + 50,
-          amenities:
-            hotel.amenities ||
-            ["Spa", "Yoga", "Pool", "Restaurant", "WiFi"].slice(
-              0,
-              Math.floor(Math.random() * 4) + 2
-            ),
-          badge:
-            hotel.badge ||
-            ["Best Seller", "Luxury", "Eco Friendly", "Award Winning"][
-              Math.floor(Math.random() * 4)
-            ],
-          discount:
-            hotel.discount ||
-            (Math.random() > 0.5 ? Math.floor(Math.random() * 30) + 10 : 0),
-          image_url: hotel.image_url?.startsWith("/")
-            ? `http://localhost:8000${hotel.image_url}`
-            : hotel.image_url,
-        }));
+      if (response.data.success && response.data.data.length > 0) {
+        const enhancedHotels = response.data.data.map((hotel) => {
+          // Format image URL
+          let imageUrl = hotel.image_url;
+          if (imageUrl && !imageUrl.startsWith('http')) {
+            imageUrl = `http://localhost:8000${imageUrl}`;
+          }
+
+          // Strip HTML tags from description for card view
+          const plainDescription = stripHtmlTags(hotel.description);
+
+          // Get amenities from boolean fields
+          const amenities = [];
+          if (hotel.wifi) amenities.push('Free WiFi');
+          if (hotel.parking) amenities.push('Free Parking');
+          if (hotel.restaurant) amenities.push('Restaurant');
+          if (hotel.swimming_pool) amenities.push('Swimming Pool');
+          if (hotel.gym) amenities.push('Fitness Center');
+          if (hotel.spa) amenities.push('Spa & Wellness');
+          if (hotel.room_service) amenities.push('Room Service');
+          if (hotel.airport_shuttle) amenities.push('Airport Shuttle');
+
+          // Get badge based on star rating or amenities
+          let badge = "Premium Stay";
+          if (hotel.star_rating >= 5) badge = "5-Star Luxury";
+          else if (hotel.star_rating >= 4) badge = "Luxury";
+          else if (hotel.swimming_pool && hotel.spa) badge = "Wellness Retreat";
+          else if (hotel.wifi && hotel.parking) badge = "Best Value";
+
+          return {
+            ...hotel,
+            plainDescription: plainDescription.substring(0, 120) + (plainDescription.length > 120 ? "..." : ""),
+            rating: hotel.star_rating || 3,
+            reviews: Math.floor(Math.random() * 500) + 50,
+            amenities: amenities.length > 0 ? amenities : ["Comfortable Stay", "Clean Rooms", "Room Service"],
+            badge: badge,
+            image_url: imageUrl || "https://images.unsplash.com/photo-1618773928121-c32242e63f39?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=80",
+          };
+        });
+        
+        // Take first 4 hotels for home page
         setHotels(enhancedHotels.slice(0, 4));
       } else {
-        setError(response.data.message || "Failed to fetch hotels");
-        setHotels(getMockHotels().slice(0, 4));
+        setError("No hotels found in the system");
+        setHotels([]);
       }
     } catch (err) {
       console.error("Hotels fetch error:", err);
-      setHotels(getMockHotels().slice(0, 4));
+      setError("Failed to load hotels. Please try again later.");
+      setHotels([]);
     } finally {
       setLoading(false);
     }
   };
 
-  const getMockHotels = () => [
-    {
-      id: 1,
-      name: "The Yoga Sthali Retreat",
-      location: "Rishikesh, Uttarakhand",
-      price: 12999,
-      description:
-        "Luxury yoga retreat with panoramic mountain views and authentic Ayurvedic treatments.",
-      image_url:
-        "https://images.unsplash.com/photo-1618773928121-c32242e63f39?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=80",
-      rating: 4.8,
-      reviews: 428,
-      amenities: ["Spa", "Yoga Shala", "Organic Cafe", "Pool"],
-      badge: "Best Seller",
-      discount: 20,
-    },
-    {
-      id: 2,
-      name: "Pebbles Luxury Resort",
-      location: "Rishikesh, Uttarakhand",
-      price: 18499,
-      description:
-        "Premium riverfront resort offering adventure sports and luxury accommodations.",
-      image_url:
-        "https://images.unsplash.com/photo-1564501049412-61c2a3083791?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=80",
-      rating: 4.9,
-      reviews: 356,
-      amenities: ["River Access", "Adventure Sports", "Fine Dining", "Spa"],
-      badge: "Luxury",
-      discount: 15,
-    },
-    {
-      id: 3,
-      name: "Ekaanta Boutique Stay",
-      location: "Haridwar, Uttarakhand",
-      price: 8999,
-      description:
-        "Designer retreat focusing on meditation and spiritual wellness in serene surroundings.",
-      image_url:
-        "https://images.unsplash.com/photo-1552733407-5d5c46c3bb3b?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=80",
-      rating: 4.7,
-      reviews: 289,
-      amenities: ["Meditation", "Ayurveda", "Library", "Garden"],
-      badge: "Eco Luxury",
-      discount: 18,
-    },
-    {
-      id: 4,
-      name: "Ganga View Heritage",
-      location: "Devprayag, Uttarakhand",
-      price: 14999,
-      description:
-        "Heritage resort with traditional architecture and modern luxury amenities.",
-      image_url:
-        "https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=80",
-      rating: 4.6,
-      reviews: 312,
-      amenities: ["River Access", "Cultural Shows", "Trekking", "Camping"],
-      badge: "Heritage",
-      discount: 12,
-    },
-  ];
-
   const heroSlides = [
     {
-      image:
-        "https://images.unsplash.com/photo-1667736416049-59e7ef421ca6?q=80&w=1585&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+      image: "https://images.unsplash.com/photo-1667736416049-59e7ef421ca6?q=80&w=1585&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
       title: "Luxury Himalayan Retreats",
       subtitle: "Where Spirituality Meets Luxury",
       location: "Rishikesh, Uttarakhand",
       badge: "5-Star Rated",
     },
     {
-      image:
-        "https://images.unsplash.com/photo-1610715936287-6c2ad208cdbf?q=80&w=1374&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+      image: "https://images.unsplash.com/photo-1610715936287-6c2ad208cdbf?q=80&w=1374&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
       title: "Divine Riverfront Experiences",
       subtitle: "Wake up to the Sacred Ganga Aarti",
       location: "Haridwar, Uttarakhand",
       badge: "Award Winning",
     },
     {
-      image:
-        "https://images.unsplash.com/photo-1654268685409-d5d6d058f452?q=80&w=1393&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+      image: "https://images.unsplash.com/photo-1654268685409-d5d6d058f452?q=80&w=1393&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
       title: "Premium Mountain Escapes",
       subtitle: "Secluded Luxury in Nature's Lap",
       location: "Mussoorie, Uttarakhand",
@@ -180,97 +142,82 @@ const Home = () => {
     {
       icon: "fas fa-spa",
       title: "Ayurvedic Rejuvenation",
-      description:
-        "Traditional Panchakarma therapies by certified practitioners",
-      image:
-        "https://images.unsplash.com/photo-1544161515-4ab6ce6db874?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=80",
+      description: "Traditional Panchakarma therapies by certified practitioners",
+      image: "https://images.unsplash.com/photo-1544161515-4ab6ce6db874?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=80",
     },
     {
       icon: "fas fa-om",
       title: "Yoga & Meditation",
       description: "Daily sessions with Himalayan yoga masters",
-      image:
-        "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=80",
+      image: "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=80",
     },
     {
       icon: "fas fa-utensils",
       title: "Organic Gourmet",
       description: "Farm-to-table Sattvic cuisine with mountain views",
-      image:
-        "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=80",
+      image: "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=80",
     },
     {
       icon: "fas fa-hiking",
       title: "Guided Adventures",
       description: "Curated treks to hidden waterfalls and temples",
-      image:
-        "https://images.unsplash.com/photo-1469474968028-56623f02e42e?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=80",
+      image: "https://images.unsplash.com/photo-1469474968028-56623f02e42e?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=80",
     },
   ];
 
   const galleryImages = {
     all: [
       {
-        image:
-          "https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
+        image: "https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
         category: "rooms",
         title: "Luxury Suite",
       },
       {
-        image:
-          "https://images.unsplash.com/photo-1566073771259-6a8506099945?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
+        image: "https://images.unsplash.com/photo-1566073771259-6a8506099945?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
         category: "yoga",
         title: "Sunrise Yoga",
       },
       {
-        image:
-          "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
+        image: "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
         category: "dining",
         title: "Organic Dining",
       },
       {
-        image:
-          "https://images.unsplash.com/photo-1540390769625-2fc3f8b1d50c?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
+        image: "https://images.unsplash.com/photo-1540390769625-2fc3f8b1d50c?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
         category: "spa",
         title: "Spa Therapy",
       },
       {
-        image:
-          "https://images.unsplash.com/photo-1469474968028-56623f02e42e?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
+        image: "https://images.unsplash.com/photo-1469474968028-56623f02e42e?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
         category: "nature",
         title: "Mountain Views",
       },
       {
-        image:
-          "https://images.unsplash.com/photo-1599901860904-17e6ed7083a0?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
+        image: "https://images.unsplash.com/photo-1599901860904-17e6ed7083a0?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
         category: "pool",
         title: "Infinity Pool",
       },
     ],
     rooms: [
       {
-        image:
-          "https://images.unsplash.com/photo-1631049307264-da0ec9d70304?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
+        image: "https://images.unsplash.com/photo-1631049307264-da0ec9d70304?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
         category: "rooms",
         title: "River View Suite",
       },
       {
-        image:
-          "https://images.unsplash.com/photo-1611892440504-42a792e24d32?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
+        image: "https://images.unsplash.com/photo-1611892440504-42a792e24d32?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
         category: "rooms",
         title: "Luxury Villa",
       },
     ],
     yoga: [
       {
-        image:
-          "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
+        image: "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
         category: "yoga",
         title: "Group Session",
       },
       {
-        image:
-          "https://images.unsplash.com/photo-1593810450967-f9c42742e326?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
+        image: "https://images.unsplash.com/photo-1593810450967-f9c42742e326?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
         category: "yoga",
         title: "Meditation",
       },
@@ -281,30 +228,24 @@ const Home = () => {
     {
       name: "Dr. Priya Sharma",
       location: "Delhi",
-      image:
-        "https://images.unsplash.com/photo-1494790108755-2616b612b786?ixlib=rb-4.0.3&auto=format&fit=crop&w=200&q=80",
-      comment:
-        "The Yoga Sthali transformed my life. Perfect blend of luxury and spirituality.",
+      image: "https://images.unsplash.com/photo-1494790108755-2616b612b786?ixlib=rb-4.0.3&auto=format&fit=crop&w=200&q=80",
+      comment: "The Yoga Sthali transformed my life. Perfect blend of luxury and spirituality.",
       rating: 5,
       stay: "Luxury Suite - 5 Nights",
     },
     {
       name: "Rajesh Kumar",
       location: "Mumbai",
-      image:
-        "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?ixlib=rb-4.0.3&auto=format&fit=crop&w=200&q=80",
-      comment:
-        "Pebbles Resort exceeded expectations. Amazing river views and service.",
+      image: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?ixlib=rb-4.0.3&auto=format&fit=crop&w=200&q=80",
+      comment: "Pebbles Resort exceeded expectations. Amazing river views and service.",
       rating: 5,
       stay: "Riverfront Villa - 3 Nights",
     },
     {
       name: "Anita Desai",
       location: "Bangalore",
-      image:
-        "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?ixlib=rb-4.0.3&auto=format&fit=crop&w=200&q=80",
-      comment:
-        "Ekaanta Retreat is perfect for solo travelers. Felt safe and peaceful.",
+      image: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?ixlib=rb-4.0.3&auto=format&fit=crop&w=200&q=80",
+      comment: "Ekaanta Retreat is perfect for solo travelers. Felt safe and peaceful.",
       rating: 4,
       stay: "Designer Room - 4 Nights",
     },
@@ -322,23 +263,23 @@ const Home = () => {
       <i
         key={i}
         className={`fas fa-star ${
-          i < rating ? "text-yellow-400" : "text-gray-300"
+          i < Math.floor(rating) ? "text-yellow-400" : "text-gray-300"
         }`}
       ></i>
     ));
   };
 
   const handleWhatsAppBooking = (hotel) => {
+    const pricePerNight = hotel.price;
+    
     const message = `Namaste! 🙏\n\nI'm interested in booking *${
       hotel.name
     }* at *${hotel.location}*.\n\n*Package Details:*\n• Hotel: ${
       hotel.name
-    }\n• Location: ${hotel.location}\n• Price: ₹${(hotel.discount > 0
-      ? hotel.price * (1 - hotel.discount / 100)
-      : hotel.price
-    ).toLocaleString()} per night\n• Rating: ${
+    }\n• Location: ${hotel.location}\n• Star Rating: ${hotel.star_rating || 3} ★\n• Price: ₹${pricePerNight.toLocaleString()} per night\n• Rating: ${
       hotel.rating
-    } ⭐\n\nPlease provide availability and booking procedure. Thank you!`;
+    } ⭐\n\n*Amenities:*\n${hotel.amenities?.map(a => `• ${a}`).join('\n') || '• Standard amenities'}\n\nPlease provide availability and booking procedure. Thank you!`;
+    
     const encodedMessage = encodeURIComponent(message);
     window.open(`https://wa.me/918410532027?text=${encodedMessage}`, "_blank");
   };
@@ -347,20 +288,21 @@ const Home = () => {
     return (
       <div className="min-h-screen overflow-hidden">
         <section className="relative h-screen overflow-hidden">
-          {/* Hero section */}
-        </section>
-        <section className="py-24 bg-gradient-to-b from-gray-50 to-white">
-          <div className="container mx-auto px-4">
-            <div className="text-center mb-20">
-              <h2 className="text-5xl md:text-6xl font-bold text-gray-800 mb-6">
-                Curated Luxury Stays
-              </h2>
-              <p className="text-xl text-gray-600 max-w-3xl mx-auto leading-relaxed">
-                Loading our exclusive collection of Himalayan retreats...
-              </p>
-            </div>
-            <div className="flex justify-center items-center py-12">
-              <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-[#397FAF]"></div>
+          <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-black/40 to-transparent"></div>
+          <div className="relative z-10 container mx-auto px-4 h-full flex items-center">
+            <div className="text-white max-w-2xl">
+              <div className="flex items-center mb-6">
+                <div className="w-16 h-1 bg-[#397FAF] mr-4"></div>
+                <span className="text-[#E0F2F7] font-semibold tracking-widest">
+                  PREMIUM UTTARAKHAND RETREATS
+                </span>
+              </div>
+              <h1 className="text-6xl md:text-8xl font-bold mb-6 leading-tight text-[#E0F2F7]">
+                Loading Luxury Retreats...
+              </h1>
+              <div className="flex justify-center py-12">
+                <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-[#397FAF]"></div>
+              </div>
             </div>
           </div>
         </section>
@@ -368,10 +310,32 @@ const Home = () => {
     );
   }
 
+  if (error && hotels.length === 0) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <div className="text-center p-8">
+          <i className="fas fa-exclamation-triangle text-6xl text-red-500 mb-4"></i>
+          <h2 className="text-2xl font-bold text-gray-800 mb-2">Unable to Load Hotels</h2>
+          <p className="text-gray-600 mb-6">{error}</p>
+          <button
+            onClick={() => fetchHotels()}
+            className="bg-[#397FAF] text-white px-6 py-3 rounded-xl hover:bg-[#569BB8] transition"
+          >
+            <i className="fas fa-sync-alt mr-2"></i>
+            Try Again
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen overflow-hidden">
       {/* Enhanced Hero Section with Logo Color Theme */}
-      <section className="relative h-screen overflow-hidden" style={{ backgroundColor: themeColors.pureBlack }}>
+      <section
+        className="relative h-screen overflow-hidden"
+        style={{ backgroundColor: themeColors.pureBlack }}
+      >
         {heroSlides.map((slide, index) => (
           <div
             key={index}
@@ -436,9 +400,12 @@ const Home = () => {
                 <i className="fas fa-arrow-right ml-3 transform group-hover:translate-x-1 transition-transform"></i>
               </Link>
 
-              <button 
+              <button
                 className="group border-2 border-[#E0F2F7] text-[#E0F2F7] px-10 py-5 rounded-2xl font-bold text-lg hover:bg-[#E0F2F7] hover:text-gray-900 transition-all duration-300 transform hover:scale-105 flex items-center justify-center"
-                style={{ borderColor: themeColors.snowWhite, color: themeColors.snowWhite }}
+                style={{
+                  borderColor: themeColors.snowWhite,
+                  color: themeColors.snowWhite,
+                }}
               >
                 <i className="fab fa-whatsapp mr-3 text-xl"></i>
                 Instant WhatsApp Booking
@@ -452,7 +419,9 @@ const Home = () => {
                   <div className="flex items-center justify-center text-[#569BB8] mb-2">
                     <i className={stat.icon}></i>
                   </div>
-                  <div className="text-2xl font-bold mb-1 text-[#E0F2F7]">{stat.number}</div>
+                  <div className="text-2xl font-bold mb-1 text-[#E0F2F7]">
+                    {stat.number}
+                  </div>
                   <div className="text-sm text-[#A4C6B1]">{stat.label}</div>
                 </div>
               ))}
@@ -530,9 +499,7 @@ const Home = () => {
                 </select>
               </div>
               <div>
-                <button 
-                  className="w-full bg-gradient-to-r from-[#397FAF] to-[#569BB8] text-white px-8 py-4 rounded-xl font-bold text-lg hover:from-[#569BB8] hover:to-[#397FAF] transition duration-300 transform hover:scale-105 shadow-lg"
-                >
+                <button className="w-full bg-gradient-to-r from-[#397FAF] to-[#569BB8] text-white px-8 py-4 rounded-xl font-bold text-lg hover:from-[#569BB8] hover:to-[#397FAF] transition duration-300 transform hover:scale-105 shadow-lg">
                   <i className="fas fa-search mr-2"></i>
                   Search Stays
                 </button>
@@ -542,7 +509,7 @@ const Home = () => {
         </div>
       </section>
 
-      {/* Premium Hotels Grid */}
+      {/* Premium Hotels Grid - Updated for real data */}
       <section className="py-24 bg-gradient-to-b from-[#F0F8FF] to-white">
         <div className="container mx-auto px-4">
           <div className="text-center mb-20" data-aos="fade-up">
@@ -555,155 +522,154 @@ const Home = () => {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            {hotels.map((hotel, index) => (
-              <div
-                key={hotel.id || index}
-                data-aos="fade-up"
-                data-aos-delay={index * 200}
-                className="group bg-white rounded-3xl overflow-hidden shadow-2xl hover:shadow-3xl transition-all duration-500 transform hover:-translate-y-2 border border-[#70732A]/10"
-              >
-                <div className="relative overflow-hidden">
-                  <img
-                    src={hotel.image_url}
-                    alt={hotel.name}
-                    className="w-full h-80 object-cover group-hover:scale-110 transition duration-700"
-                    onError={(e) => {
-                      e.target.src =
-                        "https://images.unsplash.com/photo-1618773928121-c32242e63f39?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=80";
-                    }}
-                  />
-                  <div className="absolute top-6 right-6 flex flex-col gap-2">
-                    <span
-                      className="px-4 py-2 rounded-full text-sm font-bold text-white"
-                      style={{ backgroundColor: themeColors.maroon }}
-                    >
-                      {hotel.badge}
-                    </span>
-                    {hotel.discount > 0 && (
-                      <span 
-                        className="text-white px-3 py-1 rounded-full text-xs font-bold"
-                        style={{ backgroundColor: themeColors.ceruleanBlue }}
+          {hotels.length === 0 ? (
+            <div className="text-center py-12">
+              <i className="fas fa-hotel text-5xl text-gray-300 mb-4"></i>
+              <h3 className="text-xl font-semibold text-gray-800 mb-2">No Hotels Available</h3>
+              <p className="text-gray-600">Check back soon for our luxury retreats.</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+              {hotels.map((hotel, index) => (
+                <div
+                  key={hotel.id || index}
+                  data-aos="fade-up"
+                  data-aos-delay={index * 200}
+                  className="group bg-white rounded-3xl overflow-hidden shadow-2xl hover:shadow-3xl transition-all duration-500 transform hover:-translate-y-2 border border-[#70732A]/10 flex flex-col cursor-pointer"
+                  onClick={() => navigate(`/hotel/${hotel.id}`)}
+                >
+                  <div className="relative overflow-hidden flex-shrink-0">
+                    <img
+                      src={hotel.image_url}
+                      alt={hotel.name}
+                      className="w-full h-64 object-cover group-hover:scale-110 transition duration-700"
+                      onError={(e) => {
+                        e.target.src = "https://images.unsplash.com/photo-1618773928121-c32242e63f39?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=80";
+                      }}
+                    />
+                    <div className="absolute top-4 right-4">
+                      <span
+                        className="px-3 py-1 rounded-full text-xs font-bold text-white"
+                        style={{ backgroundColor: themeColors.maroon }}
                       >
-                        {hotel.discount}% OFF
+                        {hotel.badge}
                       </span>
-                    )}
-                  </div>
-                  <div 
-                    className="absolute bottom-6 left-6 text-white px-4 py-2 rounded-2xl backdrop-blur-sm"
-                    style={{ backgroundColor: `${themeColors.pureBlack}80` }}
-                  >
-                    <div className="flex items-center">
-                      <span className="text-[#E0F2F7] mr-1">
-                        {hotel.rating}
-                      </span>
-                      <i className="fas fa-star text-[#E0F2F7] mr-2"></i>
-                      <span className="text-sm">({hotel.reviews} reviews)</span>
+                    </div>
+                    <div
+                      className="absolute bottom-4 left-4 text-white px-3 py-1 rounded-2xl backdrop-blur-sm"
+                      style={{ backgroundColor: `${themeColors.pureBlack}80` }}
+                    >
+                      <div className="flex items-center">
+                        <span className="text-[#E0F2F7] mr-1 text-sm">
+                          {hotel.rating.toFixed(1)}
+                        </span>
+                        <i className="fas fa-star text-[#E0F2F7] mr-1 text-xs"></i>
+                        <span className="text-xs">({hotel.reviews})</span>
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                <div className="p-8">
-                  <div className="flex justify-between items-start mb-4">
-                    <div>
-                      <h3 className="text-2xl font-bold text-gray-800 mb-2">
+                  <div className="p-6 flex flex-col flex-grow">
+                    <div className="mb-4 flex-grow">
+                      <h3 className="text-xl font-bold text-gray-800 mb-2 line-clamp-2">
                         {hotel.name}
                       </h3>
                       <div className="flex items-center text-gray-600 mb-3">
-                        <i className="fas fa-map-marker-alt text-[#397FAF] mr-2"></i>
-                        <span>{hotel.location}</span>
+                        <i className="fas fa-map-marker-alt text-[#397FAF] mr-2 text-sm"></i>
+                        <span className="text-sm">{hotel.location}</span>
+                      </div>
+
+                      <p className="text-gray-600 text-sm mb-4 line-clamp-3">
+                        {hotel.plainDescription}
+                      </p>
+
+                      <div className="flex flex-wrap gap-2 mb-4">
+                        {hotel.amenities?.slice(0, 2).map((amenity, i) => (
+                          <span
+                            key={i}
+                            className="px-2 py-1 rounded-full text-xs text-white"
+                            style={{ backgroundColor: themeColors.seafoamGreen }}
+                          >
+                            {amenity}
+                          </span>
+                        ))}
+                        {hotel.amenities?.length > 2 && (
+                          <span
+                            className="px-2 py-1 rounded-full text-xs text-white"
+                            style={{ backgroundColor: themeColors.mountainBlue }}
+                          >
+                            +{hotel.amenities.length - 2} more
+                          </span>
+                        )}
                       </div>
                     </div>
-                    <div className="text-right">
-                      <div 
-                        className="text-3xl font-bold"
-                        style={{ color: themeColors.ceruleanBlue }}
-                      >
-                        ₹
-                        {hotel.discount > 0
-                          ? (
-                              hotel.price *
-                              (1 - hotel.discount / 100)
-                            ).toLocaleString()
-                          : hotel.price.toLocaleString()}
-                      </div>
-                      {hotel.discount > 0 && (
-                        <div className="text-sm text-gray-500 line-through">
-                          ₹{hotel.price.toLocaleString()}
+
+                    <div className="mt-auto">
+                      <div className="flex justify-between items-center mb-4">
+                        <div>
+                          <div
+                            className="text-2xl font-bold"
+                            style={{ color: themeColors.ceruleanBlue }}
+                          >
+                            ₹{hotel.price.toLocaleString()}
+                          </div>
+                          <div className="text-xs text-gray-500">per night</div>
                         </div>
-                      )}
-                      <div className="text-xs text-gray-500">per night</div>
+                        <button
+                          className="w-10 h-10 rounded-xl flex items-center justify-center transition duration-300 transform hover:scale-110"
+                          style={{
+                            border: `2px solid ${themeColors.lightOrange}`,
+                            color: themeColors.lightOrange,
+                          }}
+                        >
+                          <i className="far fa-heart"></i>
+                        </button>
+                      </div>
+
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleWhatsAppBooking(hotel);
+                        }}
+                        className="w-full text-white px-4 py-3 rounded-xl font-semibold transition duration-300 transform hover:scale-105 text-sm"
+                        style={{
+                          backgroundColor: themeColors.ceruleanBlue,
+                          backgroundImage: `linear-gradient(135deg, ${themeColors.ceruleanBlue}, ${themeColors.mountainBlue})`,
+                        }}
+                      >
+                        <i className="fab fa-whatsapp mr-2"></i>
+                        Book Now
+                      </button>
                     </div>
-                  </div>
-
-                  <p className="text-gray-600 mb-6">{hotel.description}</p>
-
-                  <div className="flex flex-wrap gap-2 mb-6">
-                    {hotel.amenities?.slice(0, 4).map((amenity, i) => (
-                      <span
-                        key={i}
-                        className="px-3 py-1 rounded-full text-sm text-white"
-                        style={{ backgroundColor: themeColors.seafoamGreen }}
-                      >
-                        {amenity}
-                      </span>
-                    ))}
-                    {hotel.amenities?.length > 4 && (
-                      <span 
-                        className="px-3 py-1 rounded-full text-sm text-white"
-                        style={{ backgroundColor: themeColors.mountainBlue }}
-                      >
-                        +{hotel.amenities.length - 4} more
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="flex justify-between items-center">
-                    <button
-                      onClick={() => handleWhatsAppBooking(hotel)}
-                      className="flex-1 text-white px-6 py-3 rounded-xl font-semibold transition duration-300 mr-4 transform hover:scale-105"
-                      style={{ 
-                        backgroundColor: themeColors.ceruleanBlue,
-                        backgroundImage: `linear-gradient(135deg, ${themeColors.ceruleanBlue}, ${themeColors.mountainBlue})`
-                      }}
-                    >
-                      Book Now
-                    </button>
-                    <button 
-                      className="w-12 h-12 rounded-xl flex items-center justify-center transition duration-300 transform hover:scale-110"
-                      style={{ 
-                        border: `2px solid ${themeColors.lightOrange}`,
-                        color: themeColors.lightOrange
-                      }}
-                    >
-                      <i className="far fa-heart"></i>
-                    </button>
                   </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
 
           {/* View All Hotels Button */}
-          <div className="text-center mt-12" data-aos="fade-up">
-            <Link
-              to="/hotels"
-              className="inline-flex items-center text-white px-8 py-4 rounded-2xl font-bold text-lg transition-all duration-300 transform hover:scale-105 shadow-2xl"
-              style={{ 
-                backgroundColor: themeColors.darkBrown,
-                backgroundImage: `linear-gradient(135deg, ${themeColors.darkBrown}, ${themeColors.lightOrange})`
-              }}
-            >
-              <i className="fas fa-hotel mr-3"></i>
-              View All {hotels.length * 3}+ Luxury Stays
-              <i className="fas fa-arrow-right ml-3"></i>
-            </Link>
-          </div>
+          {hotels.length > 0 && (
+            <div className="text-center mt-12" data-aos="fade-up">
+              <Link
+                to="/hotels"
+                className="inline-flex items-center text-white px-8 py-4 rounded-2xl font-bold text-lg transition-all duration-300 transform hover:scale-105 shadow-2xl"
+                style={{
+                  backgroundColor: themeColors.darkBrown,
+                  backgroundImage: `linear-gradient(135deg, ${themeColors.darkBrown}, ${themeColors.lightOrange})`,
+                }}
+              >
+                <i className="fas fa-hotel mr-3"></i>
+                View All {hotels.length}+ Luxury Stays
+                <i className="fas fa-arrow-right ml-3"></i>
+              </Link>
+            </div>
+          )}
         </div>
       </section>
 
+      {/* Rest of the sections remain the same */}
       {/* Enhanced Gallery Section */}
-      <section 
+      <section
         className="py-24"
         style={{ backgroundColor: themeColors.pureBlack }}
       >
@@ -719,7 +685,7 @@ const Home = () => {
 
           {/* Gallery Filters */}
           <div className="flex justify-center mb-12" data-aos="fade-up">
-            <div 
+            <div
               className="rounded-2xl p-2 flex space-x-2"
               style={{ backgroundColor: themeColors.darkGray }}
             >
@@ -734,12 +700,15 @@ const Home = () => {
                         : "text-gray-300 hover:text-white"
                     }`}
                     style={{
-                      backgroundColor: activeGallery === category ? themeColors.ceruleanBlue : 'transparent'
+                      backgroundColor:
+                        activeGallery === category
+                          ? themeColors.ceruleanBlue
+                          : "transparent",
                     }}
                   >
                     {category.charAt(0).toUpperCase() + category.slice(1)}
                   </button>
-                )
+                ),
               )}
             </div>
           </div>
@@ -759,13 +728,11 @@ const Home = () => {
                   alt={item.title}
                   className="w-full h-full object-cover group-hover:scale-110 transition duration-700"
                 />
-                <div 
-                  className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition duration-500"
-                >
+                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition duration-500">
                   <div className="absolute bottom-6 left-6 text-white">
                     <h3 className="text-xl font-bold mb-2">{item.title}</h3>
                     <div className="flex items-center">
-                      <span 
+                      <span
                         className="mr-2"
                         style={{ color: themeColors.seafoamGreen }}
                       >
@@ -774,7 +741,7 @@ const Home = () => {
                     </div>
                   </div>
                 </div>
-                <div 
+                <div
                   className="absolute top-4 right-4 w-10 h-10 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition duration-500 backdrop-blur-sm"
                   style={{ backgroundColor: `${themeColors.ceruleanBlue}40` }}
                 >
@@ -787,10 +754,10 @@ const Home = () => {
       </section>
 
       {/* Video Experience Section */}
-      <section 
+      <section
         className="py-24 bg-gradient-to-br"
-        style={{ 
-          background: `linear-gradient(135deg, ${themeColors.snowWhite}20, ${themeColors.mountainBlue}10)`
+        style={{
+          background: `linear-gradient(135deg, ${themeColors.snowWhite}20, ${themeColors.mountainBlue}10)`,
         }}
       >
         <div className="container mx-auto px-4">
@@ -810,9 +777,11 @@ const Home = () => {
                     key={index}
                     className="flex items-start space-x-4 group cursor-pointer"
                   >
-                    <div 
+                    <div
                       className="w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition duration-300"
-                      style={{ backgroundColor: `${themeColors.seafoamGreen}20` }}
+                      style={{
+                        backgroundColor: `${themeColors.seafoamGreen}20`,
+                      }}
                     >
                       <i
                         className={feature.icon}
@@ -820,13 +789,10 @@ const Home = () => {
                       ></i>
                     </div>
                     <div className="flex-1">
-                      <h3 
+                      <h3
                         className="text-xl font-bold text-gray-800 mb-2 group-hover:transition duration-300"
-                        style={{ 
+                        style={{
                           color: themeColors.mountainBlue,
-                          ':hover': {
-                            color: themeColors.ceruleanBlue
-                          }
                         }}
                       >
                         {feature.title}
@@ -907,7 +873,7 @@ const Home = () => {
                     className="w-16 h-16 rounded-2xl object-cover mr-4 group-hover:scale-110 transition duration-300"
                   />
                   <div>
-                    <h4 
+                    <h4
                       className="font-bold text-lg"
                       style={{ color: themeColors.mountainBlue }}
                     >
@@ -916,7 +882,7 @@ const Home = () => {
                     <p className="text-gray-600 text-sm">
                       {testimonial.location}
                     </p>
-                    <p 
+                    <p
                       className="text-xs font-semibold"
                       style={{ color: themeColors.lightOrange }}
                     >
@@ -937,10 +903,10 @@ const Home = () => {
       </section>
 
       {/* Final CTA */}
-      <section 
+      <section
         className="py-24 relative overflow-hidden"
-        style={{ 
-          background: `linear-gradient(135deg, ${themeColors.ceruleanBlue}, ${themeColors.mountainBlue})`
+        style={{
+          background: `linear-gradient(135deg, ${themeColors.ceruleanBlue}, ${themeColors.mountainBlue})`,
         }}
       >
         <div className="absolute inset-0 bg-black/10"></div>
@@ -960,22 +926,22 @@ const Home = () => {
               <Link
                 to="/hotels"
                 className="bg-white px-12 py-6 rounded-2xl font-bold text-xl hover:scale-105 transition duration-300 shadow-2xl flex items-center"
-                style={{ 
+                style={{
                   color: themeColors.ceruleanBlue,
-                  background: `linear-gradient(135deg, white, ${themeColors.snowWhite})`
+                  background: `linear-gradient(135deg, white, ${themeColors.snowWhite})`,
                 }}
               >
                 <i className="fas fa-crown mr-3"></i>
                 Explore All Retreats
                 <i className="fas fa-arrow-right ml-3"></i>
               </Link>
-              <button 
+              <button
                 className="border-2 border-white text-white px-12 py-6 rounded-2xl font-bold text-xl hover:bg-white transition duration-300 flex items-center"
-                style={{ 
-                  ':hover': {
-                    backgroundColor: 'white',
-                    color: themeColors.ceruleanBlue
-                  }
+                style={{
+                  ":hover": {
+                    backgroundColor: "white",
+                    color: themeColors.ceruleanBlue,
+                  },
                 }}
               >
                 <i className="fab fa-whatsapp mr-3 text-2xl"></i>
@@ -988,13 +954,13 @@ const Home = () => {
 
       {/* Floating Elements */}
       <div className="fixed bottom-6 right-6 z-50 flex flex-col gap-4">
-        <button 
+        <button
           className="text-white w-14 h-14 rounded-2xl shadow-2xl hover:scale-110 transition-all duration-300 flex items-center justify-center"
           style={{ backgroundColor: themeColors.ceruleanBlue }}
         >
           <i className="fab fa-whatsapp text-2xl"></i>
         </button>
-        <button 
+        <button
           className="text-white w-14 h-14 rounded-2xl shadow-2xl hover:scale-110 transition-all duration-300 flex items-center justify-center"
           style={{ backgroundColor: themeColors.mountainBlue }}
         >
