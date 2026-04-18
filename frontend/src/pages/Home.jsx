@@ -1,8 +1,47 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import AOS from "aos";
 import "aos/dist/aos.css";
 import { hotelService } from "../services/api";
+
+// Skeleton Loading Component
+const HeroSkeleton = () => (
+  <section className="relative h-screen overflow-hidden bg-gray-900">
+    <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-black/40 to-transparent"></div>
+    <div className="relative z-10 container mx-auto px-4 h-full flex items-center">
+      <div className="text-white max-w-2xl w-full">
+        <div className="animate-pulse">
+          <div className="flex items-center mb-6">
+            <div className="w-16 h-1 bg-gray-600 mr-4"></div>
+            <div className="h-4 bg-gray-700 rounded w-48"></div>
+          </div>
+          <div className="h-16 bg-gray-700 rounded mb-6 w-3/4"></div>
+          <div className="h-8 bg-gray-700 rounded mb-8 w-1/2"></div>
+          <div className="flex gap-4 mb-12">
+            <div className="h-14 bg-gray-700 rounded-2xl w-48"></div>
+            <div className="h-14 bg-gray-700 rounded-2xl w-48"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+);
+
+const HotelsGridSkeleton = () => (
+  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+    {[1, 2, 3, 4].map((i) => (
+      <div key={i} className="bg-white rounded-3xl overflow-hidden shadow-2xl animate-pulse">
+        <div className="h-64 bg-gray-300"></div>
+        <div className="p-6">
+          <div className="h-6 bg-gray-300 rounded mb-3 w-3/4"></div>
+          <div className="h-4 bg-gray-300 rounded mb-3 w-1/2"></div>
+          <div className="h-4 bg-gray-300 rounded mb-4 w-full"></div>
+          <div className="h-10 bg-gray-300 rounded-xl mt-4"></div>
+        </div>
+      </div>
+    ))}
+  </div>
+);
 
 const Home = () => {
   const [currentSlide, setCurrentSlide] = useState(0);
@@ -11,7 +50,13 @@ const Home = () => {
   const [hotels, setHotels] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [initialLoad, setInitialLoad] = useState(true);
   const navigate = useNavigate();
+  
+  // Ref to track if data is already fetched
+  const dataFetchedRef = useRef(false);
+  // Cache for hotels data
+  const hotelsCacheRef = useRef(null);
 
   // Logo Color Theme Variables
   const themeColors = {
@@ -35,24 +80,89 @@ const Home = () => {
     return tmp.textContent || tmp.innerText || "";
   };
 
-  useEffect(() => {
-    AOS.init({
-      duration: 1200,
-      easing: "ease-out-cubic",
-      once: false,
-      mirror: true,
+  // Check if data is in sessionStorage
+  const getCachedHotels = () => {
+    try {
+      const cached = sessionStorage.getItem('cached_hotels');
+      const timestamp = sessionStorage.getItem('cached_hotels_timestamp');
+      
+      if (cached && timestamp) {
+        const now = Date.now();
+        const cacheAge = now - parseInt(timestamp);
+        // Cache for 5 minutes (300000 ms)
+        if (cacheAge < 300000) {
+          return JSON.parse(cached);
+        }
+      }
+    } catch (err) {
+      console.error("Cache read error:", err);
+    }
+    return null;
+  };
+
+  const setCachedHotels = (data) => {
+    try {
+      sessionStorage.setItem('cached_hotels', JSON.stringify(data));
+      sessionStorage.setItem('cached_hotels_timestamp', Date.now().toString());
+    } catch (err) {
+      console.error("Cache write error:", err);
+    }
+  };
+
+  const enhanceHotelsData = (hotelsData) => {
+    return hotelsData.map((hotel) => {
+      // Format image URL
+      let imageUrl = hotel.image_url;
+      if (imageUrl && !imageUrl.startsWith('http')) {
+        imageUrl = `http://localhost:8000${imageUrl}`;
+      }
+
+      // Strip HTML tags from description for card view
+      const plainDescription = stripHtmlTags(hotel.description);
+
+      // Get amenities from boolean fields
+      const amenities = [];
+      if (hotel.wifi) amenities.push('Free WiFi');
+      if (hotel.parking) amenities.push('Free Parking');
+      if (hotel.restaurant) amenities.push('Restaurant');
+      if (hotel.swimming_pool) amenities.push('Swimming Pool');
+      if (hotel.gym) amenities.push('Fitness Center');
+      if (hotel.spa) amenities.push('Spa & Wellness');
+      if (hotel.room_service) amenities.push('Room Service');
+      if (hotel.airport_shuttle) amenities.push('Airport Shuttle');
+
+      // Get badge based on star rating or amenities
+      let badge = "Premium Stay";
+      if (hotel.star_rating >= 5) badge = "5-Star Luxury";
+      else if (hotel.star_rating >= 4) badge = "Luxury";
+      else if (hotel.swimming_pool && hotel.spa) badge = "Wellness Retreat";
+      else if (hotel.wifi && hotel.parking) badge = "Best Value";
+
+      return {
+        ...hotel,
+        plainDescription: plainDescription.substring(0, 120) + (plainDescription.length > 120 ? "..." : ""),
+        rating: hotel.star_rating || 3,
+        reviews: Math.floor(Math.random() * 500) + 50,
+        amenities: amenities.length > 0 ? amenities : ["Comfortable Stay", "Clean Rooms", "Room Service"],
+        badge: badge,
+        image_url: imageUrl || "https://images.unsplash.com/photo-1618773928121-c32242e63f39?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=80",
+      };
     });
+  };
 
-    const interval = setInterval(() => {
-      setCurrentSlide((prev) => (prev + 1) % heroSlides.length);
-    }, 6000);
+  const fetchHotels = async (forceRefresh = false) => {
+    // Check cache first if not force refresh
+    if (!forceRefresh) {
+      const cachedData = getCachedHotels();
+      if (cachedData && cachedData.length > 0) {
+        console.log("Using cached hotels data");
+        setHotels(cachedData.slice(0, 4));
+        setLoading(false);
+        setInitialLoad(false);
+        return;
+      }
+    }
 
-    fetchHotels();
-
-    return () => clearInterval(interval);
-  }, []);
-
-  const fetchHotels = async () => {
     try {
       setLoading(true);
       setError(null);
@@ -60,44 +170,10 @@ const Home = () => {
       const response = await hotelService.getAllHotels();
 
       if (response.data.success && response.data.data.length > 0) {
-        const enhancedHotels = response.data.data.map((hotel) => {
-          // Format image URL
-          let imageUrl = hotel.image_url;
-          if (imageUrl && !imageUrl.startsWith('http')) {
-            imageUrl = `http://localhost:8000${imageUrl}`;
-          }
-
-          // Strip HTML tags from description for card view
-          const plainDescription = stripHtmlTags(hotel.description);
-
-          // Get amenities from boolean fields
-          const amenities = [];
-          if (hotel.wifi) amenities.push('Free WiFi');
-          if (hotel.parking) amenities.push('Free Parking');
-          if (hotel.restaurant) amenities.push('Restaurant');
-          if (hotel.swimming_pool) amenities.push('Swimming Pool');
-          if (hotel.gym) amenities.push('Fitness Center');
-          if (hotel.spa) amenities.push('Spa & Wellness');
-          if (hotel.room_service) amenities.push('Room Service');
-          if (hotel.airport_shuttle) amenities.push('Airport Shuttle');
-
-          // Get badge based on star rating or amenities
-          let badge = "Premium Stay";
-          if (hotel.star_rating >= 5) badge = "5-Star Luxury";
-          else if (hotel.star_rating >= 4) badge = "Luxury";
-          else if (hotel.swimming_pool && hotel.spa) badge = "Wellness Retreat";
-          else if (hotel.wifi && hotel.parking) badge = "Best Value";
-
-          return {
-            ...hotel,
-            plainDescription: plainDescription.substring(0, 120) + (plainDescription.length > 120 ? "..." : ""),
-            rating: hotel.star_rating || 3,
-            reviews: Math.floor(Math.random() * 500) + 50,
-            amenities: amenities.length > 0 ? amenities : ["Comfortable Stay", "Clean Rooms", "Room Service"],
-            badge: badge,
-            image_url: imageUrl || "https://images.unsplash.com/photo-1618773928121-c32242e63f39?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=80",
-          };
-        });
+        const enhancedHotels = enhanceHotelsData(response.data.data);
+        
+        // Cache the full enhanced data
+        setCachedHotels(enhancedHotels);
         
         // Take first 4 hotels for home page
         setHotels(enhancedHotels.slice(0, 4));
@@ -111,8 +187,32 @@ const Home = () => {
       setHotels([]);
     } finally {
       setLoading(false);
+      setInitialLoad(false);
     }
   };
+
+  useEffect(() => {
+    // Initialize AOS
+    AOS.init({
+      duration: 1200,
+      easing: "ease-out-cubic",
+      once: false,
+      mirror: true,
+    });
+
+    // Hero slider interval
+    const interval = setInterval(() => {
+      setCurrentSlide((prev) => (prev + 1) % heroSlides.length);
+    }, 6000);
+
+    // Only fetch data if not already fetched in this session
+    if (!dataFetchedRef.current) {
+      dataFetchedRef.current = true;
+      fetchHotels();
+    }
+
+    return () => clearInterval(interval);
+  }, []); // Empty dependency array - only runs once on mount
 
   const heroSlides = [
     {
@@ -284,33 +384,28 @@ const Home = () => {
     window.open(`https://wa.me/918410532027?text=${encodedMessage}`, "_blank");
   };
 
-  if (loading) {
+  // Show skeleton loading only on initial load
+  if (initialLoad && loading) {
     return (
       <div className="min-h-screen overflow-hidden">
-        <section className="relative h-screen overflow-hidden">
-          <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-black/40 to-transparent"></div>
-          <div className="relative z-10 container mx-auto px-4 h-full flex items-center">
-            <div className="text-white max-w-2xl">
-              <div className="flex items-center mb-6">
-                <div className="w-16 h-1 bg-[#397FAF] mr-4"></div>
-                <span className="text-[#E0F2F7] font-semibold tracking-widest">
-                  PREMIUM UTTARAKHAND RETREATS
-                </span>
-              </div>
-              <h1 className="text-6xl md:text-8xl font-bold mb-6 leading-tight text-[#E0F2F7]">
-                Loading Luxury Retreats...
-              </h1>
-              <div className="flex justify-center py-12">
-                <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-[#397FAF]"></div>
+        <HeroSkeleton />
+        <section className="py-24 bg-gradient-to-b from-[#F0F8FF] to-white">
+          <div className="container mx-auto px-4">
+            <div className="text-center mb-20">
+              <div className="animate-pulse">
+                <div className="h-16 bg-gray-300 rounded w-96 mx-auto mb-6"></div>
+                <div className="h-6 bg-gray-300 rounded w-2/3 mx-auto"></div>
               </div>
             </div>
+            <HotelsGridSkeleton />
           </div>
         </section>
       </div>
     );
   }
 
-  if (error && hotels.length === 0) {
+  // Show error with retry option
+  if (error && hotels.length === 0 && !loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
         <div className="text-center p-8">
@@ -318,7 +413,7 @@ const Home = () => {
           <h2 className="text-2xl font-bold text-gray-800 mb-2">Unable to Load Hotels</h2>
           <p className="text-gray-600 mb-6">{error}</p>
           <button
-            onClick={() => fetchHotels()}
+            onClick={() => fetchHotels(true)}
             className="bg-[#397FAF] text-white px-6 py-3 rounded-xl hover:bg-[#569BB8] transition"
           >
             <i className="fas fa-sync-alt mr-2"></i>
@@ -331,7 +426,7 @@ const Home = () => {
 
   return (
     <div className="min-h-screen overflow-hidden">
-      {/* Enhanced Hero Section with Logo Color Theme */}
+      {/* Hero Section - Same as before */}
       <section
         className="relative h-screen overflow-hidden"
         style={{ backgroundColor: themeColors.pureBlack }}
@@ -353,7 +448,7 @@ const Home = () => {
           </div>
         ))}
 
-        {/* Animated Background Elements with Logo Colors */}
+        {/* Animated Background Elements */}
         <div className="absolute inset-0 overflow-hidden">
           <div className="absolute top-20 left-10 w-4 h-4 bg-[#E0F2F7] rounded-full animate-pulse"></div>
           <div className="absolute top-40 right-20 w-6 h-6 bg-[#569BB8]/30 rounded-full animate-pulse animation-delay-1000"></div>
@@ -412,7 +507,7 @@ const Home = () => {
               </button>
             </div>
 
-            {/* Stats Bar with Logo Colors */}
+            {/* Stats Bar */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-6 border-t border-white/20 pt-8">
               {stats.map((stat, index) => (
                 <div key={index} className="text-center">
@@ -447,7 +542,7 @@ const Home = () => {
         </div>
       </section>
 
-      {/* Enhanced Quick Search with Logo Colors */}
+      {/* Quick Search Section */}
       <section className="relative z-30 -mt-20">
         <div className="container mx-auto px-4">
           <div
@@ -509,7 +604,7 @@ const Home = () => {
         </div>
       </section>
 
-      {/* Premium Hotels Grid - Updated for real data */}
+      {/* Hotels Grid Section */}
       <section className="py-24 bg-gradient-to-b from-[#F0F8FF] to-white">
         <div className="container mx-auto px-4">
           <div className="text-center mb-20" data-aos="fade-up">
@@ -522,7 +617,9 @@ const Home = () => {
             </p>
           </div>
 
-          {hotels.length === 0 ? (
+          {loading && !initialLoad ? (
+            <HotelsGridSkeleton />
+          ) : hotels.length === 0 ? (
             <div className="text-center py-12">
               <i className="fas fa-hotel text-5xl text-gray-300 mb-4"></i>
               <h3 className="text-xl font-semibold text-gray-800 mb-2">No Hotels Available</h3>
@@ -667,8 +764,7 @@ const Home = () => {
         </div>
       </section>
 
-      {/* Rest of the sections remain the same */}
-      {/* Enhanced Gallery Section */}
+      {/* Gallery Section */}
       <section
         className="py-24"
         style={{ backgroundColor: themeColors.pureBlack }}
@@ -845,7 +941,7 @@ const Home = () => {
         </div>
       </section>
 
-      {/* Enhanced Testimonials */}
+      {/* Testimonials Section */}
       <section className="py-24 bg-white">
         <div className="container mx-auto px-4">
           <div className="text-center mb-20" data-aos="fade-up">

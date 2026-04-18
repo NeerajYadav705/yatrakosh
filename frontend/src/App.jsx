@@ -13,8 +13,11 @@ import Packages from "./pages/Packages";
 import { AuthProvider } from "./context/AuthContext";
 import CustomerLogin from "./components/CustomerAuth/Login";
 import CustomerSignup from "./components/CustomerAuth/Signup";
-import CustomerDashboard from "./pages/CustomerDashboard"; // Add this import
+import CustomerDashboard from "./pages/CustomerDashboard";
 import HotelDetail from "./pages/HotelDetail";
+import Blog from "./pages/Blog";
+import BlogDetail from "./pages/BlogDetail";
+import DynamicPage from "./pages/DynamicPage";
 
 function App() {
   return (
@@ -32,9 +35,13 @@ function App() {
               <Route path="/contact" element={<Contact />} />
               <Route path="/login" element={<CustomerLogin />} />
               <Route path="/signup" element={<CustomerSignup />} />
-              <Route path="/dashboard" element={<CustomerDashboard />} />{" "}
-              {/* Add this route */}
+              <Route path="/dashboard" element={<CustomerDashboard />} />
               <Route path="/hotel/:id" element={<HotelDetail />} />
+              <Route path="/blog" element={<Blog />} />
+              <Route path="/blog/:slug" element={<BlogDetail />} />
+
+              {/* Dynamic Page Route - This will match /contact-us, /booking-guide, etc. */}
+              <Route path="/:pageSlug" element={<DynamicPage />} />
             </Routes>
           </main>
           <Footer />

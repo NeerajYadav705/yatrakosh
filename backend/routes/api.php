@@ -1,11 +1,13 @@
 <?php
-// routes/api.php
+
 use App\Http\Controllers\Api\CustomerAuthController;
 use App\Http\Controllers\Api\CustomerBookingController;
 use App\Http\Controllers\Api\HotelController;
 use App\Http\Controllers\Api\VehicleController;
 use App\Http\Controllers\Api\PackageController;
+use App\Http\Controllers\Api\PageController; // Add this import
 use Illuminate\Support\Facades\Route;
+use Illuminate\Http\Request;
 
 // Public APIs
 Route::get('/hotels', [HotelController::class, 'index']);
@@ -24,6 +26,14 @@ Route::get('/packages/featured', [PackageController::class, 'featured']);
 Route::get('/packages/filter', [PackageController::class, 'filter']);
 Route::get('/packages/available', [PackageController::class, 'getAvailablePackages']);
 
+// Blog Routes
+Route::get('/blogs', [App\Http\Controllers\Api\BlogController::class, 'index']);
+Route::get('/blogs/{slug}', [App\Http\Controllers\Api\BlogController::class, 'show']);
+Route::get('/blogs/featured/recent', [App\Http\Controllers\Api\BlogController::class, 'featured']);
+
+// Page Routes - Add these
+Route::get('/pages/{slug}', [PageController::class, 'show']);
+
 // Customer Authentication Routes
 Route::post('/customer/register', [CustomerAuthController::class, 'register']);
 Route::post('/customer/login', [CustomerAuthController::class, 'login']);
@@ -34,7 +44,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/customer/profile', [CustomerAuthController::class, 'profile']);
     Route::put('/customer/profile', [CustomerAuthController::class, 'updateProfile']);
     Route::put('/customer/change-password', [CustomerAuthController::class, 'changePassword']);
-    Route::post('/customer/logout', [CustomerAuthController::class, 'logout']); // Add logout route
+    Route::post('/customer/logout', [CustomerAuthController::class, 'logout']);
     
     // Customer Bookings
     Route::get('/customer/bookings', [CustomerBookingController::class, 'index']);

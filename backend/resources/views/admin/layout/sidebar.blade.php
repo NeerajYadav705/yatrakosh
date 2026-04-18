@@ -59,7 +59,22 @@
             <span class="font-medium group-hover:text-white transition-colors duration-200">Gallery</span>
             <span class="bg-yellow-500 text-yellow-900 text-xs px-2 py-1 rounded-full ml-auto">Soon</span>
         </a>
+
+        {{-- Add to your sidebar navigation --}}
+        <a href="{{ route('admin.blogs.index') }}"
+            class="flex items-center space-x-3 py-3 px-4 rounded-xl sidebar-hover group {{ request()->routeIs('admin.blogs.*') ? 'bg-primary-800 border-l-4 border-blue-500' : '' }}">
+            <i
+                class="fas fa-newspaper w-5 text-center text-primary-300 group-hover:text-blue-400 transition-colors duration-200"></i>
+            <span class="font-medium group-hover:text-white transition-colors duration-200">Blogs</span>
+        </a>
     </nav>
+    {{-- Add to sidebar navigation --}}
+    <a href="{{ route('admin.settings.index') }}"
+        class="flex items-center space-x-3 py-3 px-4 rounded-xl sidebar-hover group {{ request()->routeIs('admin.settings.*') ? 'bg-primary-800 border-l-4 border-blue-500' : '' }}">
+        <i
+            class="fas fa-cog w-5 text-center text-primary-300 group-hover:text-blue-400 transition-colors duration-200"></i>
+        <span class="font-medium group-hover:text-white transition-colors duration-200">Website Settings</span>
+    </a>
 
     <!-- User Info -->
     <div class="border-t border-primary-700 pt-4">

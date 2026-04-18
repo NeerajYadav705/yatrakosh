@@ -54,11 +54,11 @@ const Footer = () => {
     support: {
       title: "Support",
       links: [
-        { label: "Contact Us", path: "/contact" },
-        { label: "Booking Guide", path: "/guide" },
+        { label: "Contact Us", path: "/contact-us" },
+        { label: "Booking Guide", path: "/booking-guide" },
         { label: "FAQs", path: "/faqs" },
-        { label: "Privacy Policy", path: "/privacy" },
-        { label: "Terms of Service", path: "/terms" },
+        { label: "Privacy Policy", path: "/privacy-policy" },
+        { label: "Terms of Service", path: "/terms-of-service" },
       ],
     },
   };
@@ -130,7 +130,6 @@ const Footer = () => {
                                         `;
                   }}
                 />
-             
               </div>
             </div>
             <p className="text-gray-300 mb-6 leading-relaxed">
